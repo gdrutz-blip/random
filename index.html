@@ -171,6 +171,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 
 details.fold>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
 details.fold>summary::-webkit-details-marker{display:none}
+.backup-text>summary{cursor:pointer;font-size:13px;color:var(--muted,#5b6670)}
+.backup-text[open]>summary{margin-bottom:8px}
 details.fold>summary::after{content:'+';font-size:20px;line-height:1;letter-spacing:0;margin-left:auto}
 details.fold[open]>summary::after{content:'\2212'}
 details.fold[open]>summary{margin-bottom:12px}
@@ -349,14 +351,19 @@ span.mem:hover{background:transparent}
       <details class="fold" data-k="backup">
         <summary>Save &amp; restore</summary>
         <div class="stack">
-          <p class="note">Your classes are saved in this browser on this device only. Download a backup file to move them to another computer, or keep it somewhere safe.</p>
-          <div class="row"><button class="btn" data-act="backup-download">Download backup file</button><button class="btn" data-act="backup-open">Open a backup file</button><input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden></div>
-          <div class="row"><button class="btn ghost small" data-act="backup-copy">Copy backup as text</button></div>
-          <label class="lbl" for="restore">Paste a backup to restore it</label>
-          <textarea id="restore" rows="3" placeholder="Paste backup text here"></textarea>
-          <div class="row"><button class="btn" data-act="backup-restore">Restore</button></div>
+          <p class="note">Everything is saved in this browser on this device only. A backup file holds all of it: your classes and student lists, rules, set groups, group names and roles, saved lists, group history and settings.</p>
+          <p class="lbl">1. Back up</p>
+          <div class="row"><button class="btn" data-act="backup-download">Download backup file</button></div>
+          <p class="lbl">2. Restore, on this or another computer</p>
+          <div class="row"><button class="btn" data-act="backup-open">Restore from a backup file</button><input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden></div>
+          <p class="note">Choose the file you downloaded (its name starts with <b>randomizer-backup</b>). It replaces what’s in this browser now.</p>
           <p class="status" id="backup-status"></p>
-          <div id="backup-fallback"></div>
+          <details class="backup-text"><summary>Copy or paste a backup as text instead</summary><div class="stack">
+            <div class="row"><button class="btn small" data-act="backup-copy">Copy backup as text</button></div>
+            <label class="lbl" for="restore">Paste a backup to restore it</label>
+            <textarea id="restore" rows="3" placeholder="Paste backup text here"></textarea>
+            <div class="row"><button class="btn small" data-act="backup-restore">Restore</button></div>
+            <div id="backup-fallback"></div></div></details>
         </div>
       </details>
     </div>
@@ -1359,10 +1366,14 @@ function groupsText(){
   return groups.map(g=>`${g.title}: ${g.ids.map(id=>nameOf(id)+(g.roles&&g.roles[id]?` (${g.roles[id]})`:'')+(g.marker===id?' (marker)':'')+(g.calc===id?' (calculator)':'')).join(', ')}`).join('\n');
 }
 function useStore(s){store=normalize(s);checkDay();applySkin();applyDisplay();applyFolds();ui.sel=null;ui.draft.ids=[];ui.confirmDel=false;ui.lsMode=null;ui.lsDel=null}
+function backupSummary(){
+  const k=store.classes,n=k.reduce((t,c)=>t+c.students.length,0),r=k.reduce((t,c)=>t+c.rounds.length,0);
+  return `${k.length} class${k.length===1?'':'es'}, ${plural(n,'student')} and ${plural(r,'round')} of group history`;
+}
 function restoreFrom(text,badMsg){
   const st=$('#backup-status');
   try{const s=JSON.parse(text);if(!valid(s)||!s.classes.length)throw 0;s.seed=s.seed||2;useStore(s);save();renderAll();renderWelcome();
-    st.className='status good';st.textContent=`Restored ${store.classes.length} class${store.classes.length===1?'':'es'}.`;return true}
+    st.className='status good';st.textContent=`Restored ${backupSummary()}.`;return true}
   catch(e){st.className='status bad';st.textContent=badMsg;return false}
 }
 function checkedSources(){return [...document.querySelectorAll('.srcbox:checked')].map(b=>b.value)}
@@ -1518,7 +1529,7 @@ const acts={
     const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));a.download=`randomizer-backup-${stamp}.json`;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    const st=$('#backup-status');st.className='status good';st.textContent=`Downloaded ${a.download}. Keep it somewhere safe, like Google Drive.`;
+    const st=$('#backup-status');st.className='status good';st.textContent=`Downloaded ${a.download} with ${backupSummary()}. Keep it somewhere safe, like Google Drive.`;
   },
   'backup-open'(){$('#backup-file').value='';$('#backup-file').click()}
 };
