@@ -10,8 +10,8 @@ Glen Drutz ("Mr. Drutz") is a grade 8 teacher. He presents from a laptop trackpa
 ## What it has (so you don't rebuild it)
 - Groups by size or number, group names, set groups, roles, marker/calculator holders.
 - Rules: keep apart, keep together, with one of, never a pair. Contradictions are flagged, not fatal.
-- Students: absences clear each day, multiple and combined classes, Copy backup / Restore.
-- Class view (projector): six shuffle animations plus Surprise me and None, Quick/Normal speed, ⚙ Options (Edit groups, Clear groups, animation, speed, sound), timer, Pick a student or group, Wheel (spinner for working through the whole class; people come off the wheel after their turn), quotes, six themes.
+- Students: absences clear each day, multiple and combined classes, backup as a file (Download / Open) or as text (Copy / Restore). Open tabs stay in sync through the `storage` event.
+- Class view (projector): six shuffle animations plus Surprise me and None, Quick/Normal speed, ⚙ Options (Edit groups, Clear groups, animation, speed, sound), timer, Pick a student or group, Wheel (spinner for working through the whole class; people come off the wheel after their turn), quotes, six themes. Class view keeps the screen awake (Wake Lock); Escape closes one panel at a time, then Class view.
 
 ## Preferences
 - Fewer on-screen items by default; extras should be quiet and easy to ignore.

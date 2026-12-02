@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Randomizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%224%22 y=%224%22 width=%2256%22 height=%2256%22 rx=%2214%22 fill=%22%231d5fd6%22/%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%226%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%226%22/%3E%3Ccircle cx=%2244%22 cy=%2244%22 r=%226%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -348,8 +349,9 @@ span.mem:hover{background:transparent}
       <details class="fold" data-k="backup">
         <summary>Save &amp; restore</summary>
         <div class="stack">
-          <p class="note">Your classes are saved in this browser on this device only. Copy a backup to move them to another computer, or keep it somewhere safe.</p>
-          <div class="row"><button class="btn" data-act="backup-copy">Copy backup</button></div>
+          <p class="note">Your classes are saved in this browser on this device only. Download a backup file to move them to another computer, or keep it somewhere safe.</p>
+          <div class="row"><button class="btn" data-act="backup-download">Download backup file</button><button class="btn" data-act="backup-open">Open a backup file</button><input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden></div>
+          <div class="row"><button class="btn ghost small" data-act="backup-copy">Copy backup as text</button></div>
           <label class="lbl" for="restore">Paste a backup to restore it</label>
           <textarea id="restore" rows="3" placeholder="Paste backup text here"></textarea>
           <div class="row"><button class="btn" data-act="backup-restore">Restore</button></div>
@@ -1150,15 +1152,18 @@ function flickerBoard(){
     const t=()=>{if(performance.now()>=end){el.textContent=fin;btn.classList.remove('spin');btn.classList.add('land');return}el.textContent=pickOne(pool);setTimeout(t,55)};t();
   });
 }
+let wakeLock=null;
+function keepAwake(){try{if(!wakeLock&&navigator.wakeLock&&!$('#present').hidden&&!document.hidden)navigator.wakeLock.request('screen').then(l=>{if($('#present').hidden){l.release().catch(()=>{});return}wakeLock=l;l.addEventListener('release',()=>{if(wakeLock===l)wakeLock=null})},()=>{})}catch(e){}}
+function letSleep(){const l=wakeLock;wakeLock=null;if(l)l.release().catch(()=>{})}
 function openPresent(){
-  $('#present').hidden=false;$('#mobile-go').hidden=true;document.body.style.overflow='hidden';
+  $('#present').hidden=false;keepAwake();$('#mobile-go').hidden=true;document.body.style.overflow='hidden';
   renderPresentCtrls();renderPresent();renderTimer();$('#shuffle-btn').focus();
   try{const p=$('#present').requestFullscreen&&$('#present').requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
 function closePresent(){
   closeOpts();
   $('#fly-layer').innerHTML='';ui.dealing=false;$('#shuffle-btn').disabled=false;$('#pick').hidden=true;
-  $('#present').hidden=true;$('#mobile-go').hidden=false;document.body.style.overflow='';
+  $('#present').hidden=true;letSleep();$('#mobile-go').hidden=false;document.body.style.overflow='';
   try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
   renderResults();renderHistory();
 }
@@ -1353,6 +1358,13 @@ function groupsText(){
   const c=cls(),groups=liveGroups(c);if(!groups)return '';
   return groups.map(g=>`${g.title}: ${g.ids.map(id=>nameOf(id)+(g.roles&&g.roles[id]?` (${g.roles[id]})`:'')+(g.marker===id?' (marker)':'')+(g.calc===id?' (calculator)':'')).join(', ')}`).join('\n');
 }
+function useStore(s){store=normalize(s);checkDay();applySkin();applyDisplay();applyFolds();ui.sel=null;ui.draft.ids=[];ui.confirmDel=false;ui.lsMode=null;ui.lsDel=null}
+function restoreFrom(text,badMsg){
+  const st=$('#backup-status');
+  try{const s=JSON.parse(text);if(!valid(s)||!s.classes.length)throw 0;s.seed=s.seed||2;useStore(s);save();renderAll();renderWelcome();
+    st.className='status good';st.textContent=`Restored ${store.classes.length} class${store.classes.length===1?'':'es'}.`;return true}
+  catch(e){st.className='status bad';st.textContent=badMsg;return false}
+}
 function checkedSources(){return [...document.querySelectorAll('.srcbox:checked')].map(b=>b.value)}
 
 const closeOpts=()=>{const p=$('#opts-panel');if(p&&!p.hidden){p.hidden=true;$('#opts-btn').setAttribute('aria-expanded','false')}};
@@ -1501,16 +1513,19 @@ const acts={
     store.currentId=store.classes[0].id;ui.confirmDel=false;ui.sel=null;ui.draft.ids=[];pruneAll();save();renderAll();
   },
   'backup-copy'(b){copyText(JSON.stringify(store),b)},
-  'backup-restore'(){
-    const st=$('#backup-status');
-    try{const s=JSON.parse($('#restore').value);if(!valid(s)||!s.classes.length)throw 0;s.seed=s.seed||2;store=normalize(s);checkDay();applySkin();applyDisplay();applyFolds();save();ui.sel=null;ui.draft.ids=[];renderAll();renderWelcome();
-      st.className='status good';st.textContent=`Restored ${store.classes.length} class${store.classes.length===1?'':'es'}.`;$('#restore').value=''}
-    catch(e){st.className='status bad';st.textContent='That text isn’t a Randomizer backup. Paste the whole backup, from the first { to the last }.'}
-  }
+  'backup-restore'(){if(restoreFrom($('#restore').value,'That text isn’t a Randomizer backup. Paste the whole backup, from the first { to the last }.'))$('#restore').value=''},
+  'backup-download'(){
+    const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));a.download=`randomizer-backup-${stamp}.json`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const st=$('#backup-status');st.className='status good';st.textContent=`Downloaded ${a.download}. Keep it somewhere safe, like Google Drive.`;
+  },
+  'backup-open'(){$('#backup-file').value='';$('#backup-file').click()}
 };
 document.addEventListener('click',e=>{if(!e.target.closest('#opts-panel,#opts-btn'))closeOpts();const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=acts[b.dataset.act];if(f)f(b,e)});
 document.addEventListener('change',e=>{
   const t=e.target,c=cls();
+  if(t.id==='backup-file'){const f=t.files&&t.files[0];if(!f)return;f.text().then(x=>restoreFrom(x,`“${f.name}” isn’t a Randomizer backup file.`),()=>restoreFrom('','That file couldn’t be opened.'));return}
   if(t.classList.contains('pick-add')){if(!t.value)return;const l=scopeList(t.dataset.scope);if(l&&!l.includes(t.value)){if(t.dataset.scope!=='draft')c.custom.forEach(g=>{const i=g.ids.indexOf(t.value);if(i>=0)g.ids.splice(i,1)});l.push(t.value)}save();renderRules();renderCustom();renderSettings();
     const again=document.querySelector(`.pick-add[data-scope="${t.dataset.scope}"]`);if(again)again.focus();return}
   if(t.id==='classpick'){store.currentId=t.value;ui.sel=null;ui.edit=false;ui.editRoster=false;ui.editSources=false;ui.draft.ids=[];ui.draft.who='';ui.confirmDel=false;ui.histStudent='';save();renderAll();return}
@@ -1540,14 +1555,31 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fold')){store.open[d.dataset.k]=d.open;save();return}if(d.classList&&d.classList.contains('round')){if(d.open)ui.openRounds.add(d.dataset.rid);else ui.openRounds.delete(d.dataset.rid)}},true);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(!$('#opts-panel').hidden){closeOpts();return}if(!$('#wheel').hidden){if(!W.spinning)$('#wheel').hidden=true;return}if(!$('#pick').hidden){$('#pick').hidden=true;return}if(!$('#present').hidden)closePresent()}
+  if(e.key==='Escape'&&!$('#present').hidden){
+    /* Each press closes only the top thing; Class view itself closes once nothing else is open. */
+    if(!$('#opts-panel').hidden){closeOpts();return}
+    if(!$('#wheel').hidden){if(!W.spinning)$('#wheel').hidden=true;return}
+    if(!$('#pick').hidden){$('#pick').hidden=true;return}
+    if(!$('#timer-panel').hidden){$('#timer-panel').hidden=true;if(!ui.dealing)fitPresent();return}
+    if(ui.edit){acts['edit-toggle']();return}
+    closePresent();return}
   if(e.key==='Enter'&&e.target.id==='classname')acts['class-ok']();
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ls-name'))acts['ls-ok'](e.target);
 });
 let fitTimer=null;const refit=()=>{clearTimeout(fitTimer);fitTimer=setTimeout(()=>{if(!ui.dealing)fitPresent()},120)};
 window.addEventListener('resize',refit);document.addEventListener('fullscreenchange',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&checkDay())renderAll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;keepAwake();if(checkDay())renderAll()});
+/* Another tab or window saved: load its copy so this one doesn't write over it later. */
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue||e.newValue===JSON.stringify(store))return;
+  let s;try{s=JSON.parse(e.newValue)}catch(x){return}if(!valid(s))return;
+  const keep={};['roster','restore'].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.value});
+  useStore(s);ui.edit=false;
+  renderAll();renderWelcome();
+  Object.keys(keep).forEach(id=>{const el=document.getElementById(id);if(el)el.value=keep[id]});
+  if(!$('#present').hidden&&!ui.dealing){renderPresentCtrls();renderPresent()}
+});
 
 checkDay();applySkin();applyDisplay();applyFolds();renderWelcome();showQuote(false);loadTools();
 if(!cls().sources&&!cls().students.length)ui.editRoster=true;
