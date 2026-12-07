@@ -160,14 +160,19 @@ input[type=checkbox]{accent-color:var(--accent)}
 .chip{display:inline-flex;align-items:center;gap:2px;background:var(--accent-soft);border-radius:999px;padding:3px 4px 3px 10px;font-size:14px}
 .chip button{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:0 6px;border-radius:999px}
 .chip button:hover{color:var(--ink)}
-.picker select{width:auto;flex:1 1 140px;padding:5px 8px;font-size:14px}
+.pickwrap{position:relative;flex:1 1 140px;min-width:120px}
+.picker input.pick-type{padding:5px 8px;font-size:14px}
+.suggest{position:absolute;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:220px;overflow:auto;z-index:10}
+.suggest li{padding:5px 8px;border-radius:6px;font-size:14px;cursor:pointer}
+.suggest li.on{background:var(--accent-soft)}
+.suggest li.none{color:var(--muted);cursor:default}
 
 .special{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
 .special-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
 .special-head input{background:var(--surface)}
 .size-lbl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
 .size-lbl input{width:66px;text-align:center}
-.special .picker select{background:var(--surface)}
+.special .picker input.pick-type{background:var(--surface)}
 
 details.fold>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -679,7 +684,7 @@ function generate(c,history){
   rules.filter(r=>r.type==='together').forEach(r=>{const ids=r.ids.filter(id=>pset.has(id));for(let i=1;i<ids.length;i++)parent[find(ids[i])]=find(ids[0])});
   const clusters=new Map();p.present.forEach(id=>{const r=find(id);if(!clusters.has(r))clusters.set(r,[]);clusters.get(r).push(id)});
   const pinOf={};groups.forEach((g,gi)=>g.pinned.forEach(id=>{if(pinOf[id]===undefined)pinOf[id]=gi}));
-  const apart={};rules.filter(r=>r.type==='apart').forEach(r=>{const ids=r.ids.filter(id=>pset.has(id));ids.forEach(a=>ids.forEach(b=>{if(a!==b)(apart[a]=apart[a]||new Set()).add(b)}))});
+  const apart={};rules.filter(r=>r.type==='apart').forEach(r=>apartPairs(r).forEach(([a,b])=>{if(pset.has(a)&&pset.has(b)){(apart[a]=apart[a]||new Set()).add(b);(apart[b]=apart[b]||new Set()).add(a)}}));
   /* "with at least one of" rules: needs[x] lists x's option sets, wantedBy[o] lists rules where o is an option */
   const oneof=rules.filter(r=>r.type==='oneof'&&pset.has(r.who)).map(r=>({who:r.who,opts:r.ids.filter(id=>pset.has(id)&&id!==r.who)})).filter(r=>r.opts.length);
   const big=new Set(rules.filter(r=>r.type==='min3').flatMap(r=>r.ids).filter(id=>pset.has(id)));
@@ -738,8 +743,8 @@ function check(c,groups){
     }
     const ids=r.ids.filter(id=>where[id]!==undefined);
     if(r.type==='apart'){
-      for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)if(where[ids[i]]===where[ids[j]])
-        issues.push(`<b>${nm(ids[i])}</b> and <b>${nm(ids[j])}</b> are both in ${esc(groups[where[ids[i]]].title)}, but should be kept apart.`);
+      apartPairs(r).forEach(([a,b])=>{if(where[a]!==undefined&&where[a]===where[b])
+        issues.push(`<b>${nm(a)}</b> and <b>${nm(b)}</b> are both in ${esc(groups[where[a]].title)}, but should be kept apart.`)});
     }else if(ids.length>1&&new Set(ids.map(id=>where[id])).size>1){
       issues.push(`${ids.map(id=>'<b>'+nm(id)+'</b>').join(', ')} should be together but are split up.`);
     }
@@ -841,21 +846,36 @@ function listBar(kind,st){
 }
 function roleCountNote(st){const n=roleNames(st).length;return `${n?n+' role'+(n===1?'':'s')+'. ':''}Separate roles with commas, periods or new lines. List the most important role first: smaller groups use the first roles on the list, and extra students in bigger groups get no role.`}
 function titleCountNote(st){const n=titleNames(st).length;return `${n?n+' name'+(n===1?'':'s')+'. ':''}Separate names with commas, periods or new lines. Groups past the end of your list are numbered.`}
-function picker(ids,scope,label,exclude){
-  const avail=studentsOf(cls()).filter(s=>!ids.includes(s.id)&&!(exclude&&exclude.has(s.id)));
-  return `<div class="picker">${ids.map(id=>`<span class="chip">${esc(nameOf(id))}<button data-act="pick-rm" data-scope="${scope}" data-id="${id}" aria-label="Remove ${esc(nameOf(id))}">×</button></span>`).join('')}
-  <select class="pick-add" data-scope="${scope}" aria-label="${label}"><option value="">+ Add a student</option>${avail.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>`;
+/* Name boxes: type part of a name and press Enter, or type or paste several names separated by commas. */
+function pickPool(scope){
+  const c=cls(),ids=scopeList(scope)||[],ex=new Set();
+  if(scope==='draft'){if(ui.draft.who&&(ui.draft.type==='oneof'||ui.draft.type==='apart'))ex.add(ui.draft.who)}
+  else c.custom.forEach(o=>{if('custom:'+o.id!==scope)o.ids.forEach(id=>ex.add(id))});
+  return studentsOf(c).filter(s=>!ids.includes(s.id)&&!ex.has(s.id));
 }
-function draftReady(){const d=ui.draft;return d.type==='min3'?d.ids.length>=1:d.type==='oneof'?!!(d.who&&d.ids.filter(id=>id!==d.who).length):d.ids.length>=2}
+function findNames(pool,q){
+  q=q.trim().toLowerCase();if(!q)return pool;
+  const a=[],b=[],d=[];
+  pool.forEach(s=>{const n=s.name.toLowerCase();if(n.startsWith(q))a.push(s);else if(n.split(/[\s\-']+/).some(w=>w.startsWith(q)))b.push(s);else if(n.includes(q))d.push(s)});
+  return [...a,...b,...d];
+}
+function resolveName(pool,q){const t=q.trim().toLowerCase();if(!t)return null;const ex=pool.find(s=>s.name.toLowerCase()===t);if(ex)return ex;const m=findNames(pool,t);return m.length===1?m[0]:null}
+function picker(ids,scope,label){
+  return `<div class="picker">${ids.map(id=>`<span class="chip">${esc(nameOf(id))}<button data-act="pick-rm" data-scope="${scope}" data-id="${id}" aria-label="Remove ${esc(nameOf(id))}">×</button></span>`).join('')}
+  <span class="pickwrap"><input type="text" class="pick-type" data-scope="${scope}" placeholder="+ Type a name" autocomplete="off" spellcheck="false" aria-label="${label}"><ul class="suggest" hidden></ul></span></div>`;
+}
+/* A keep-apart rule with a "who" keeps that one student away from each of the others; without one, nobody on it shares a group. */
+const apartPairs=r=>r.who?r.ids.filter(id=>id!==r.who).map(id=>[r.who,id]):r.ids.flatMap((a,i)=>r.ids.slice(i+1).map(b=>[a,b]));
+function draftReady(){const d=ui.draft;return d.type==='min3'?d.ids.length>=1:d.type==='apart'&&d.who?d.ids.some(id=>id!==d.who):d.type==='oneof'?!!(d.who&&d.ids.filter(id=>id!==d.who).length):d.ids.length>=2}
 /* rules that contradict each other, so the teacher hears about it before shuffling */
 function ruleConflicts(c){
   const rules=rulesOf(c),parent={},nm=id=>esc(nameOf(id)),out=[];
   const find=x=>{while(parent[x]!==undefined&&parent[x]!==x)x=parent[x];return x};
   rules.filter(r=>r.type==='together').forEach(r=>{for(let i=1;i<r.ids.length;i++){const a=find(r.ids[0]),b=find(r.ids[i]);if(a!==b)parent[b]=a}});
-  rules.filter(r=>r.type==='apart').forEach(r=>{for(let i=0;i<r.ids.length;i++)for(let j=i+1;j<r.ids.length;j++)
-    if(find(r.ids[i])===find(r.ids[j]))out.push(`<b>${nm(r.ids[i])}</b> and <b>${nm(r.ids[j])}</b> have to be kept together and kept apart.`)});
+  rules.filter(r=>r.type==='apart').forEach(r=>apartPairs(r).forEach(([a,b])=>{
+    if(find(a)===find(b))out.push(`<b>${nm(a)}</b> and <b>${nm(b)}</b> have to be kept together and kept apart.`)}));
   rules.filter(r=>r.type==='oneof').forEach(r=>{
-    const apart=new Set(rules.filter(x=>x.type==='apart'&&x.ids.includes(r.who)).flatMap(x=>x.ids));
+    const apart=new Set(rules.filter(x=>x.type==='apart').flatMap(apartPairs).filter(p=>p.includes(r.who)).map(p=>p[0]===r.who?p[1]:p[0]));
     if(r.ids.length&&r.ids.every(o=>apart.has(o)))out.push(`<b>${nm(r.who)}</b> has to be with ${r.ids.map(id=>'<b>'+nm(id)+'</b>').join(' or ')}, but is kept apart from ${r.ids.length>1?'all of them':'them'}.`);
   });
   return [...new Set(out)];
@@ -870,16 +890,17 @@ function renderRules(){
     el.innerHTML=`<p class="hidden-note">Rules are hidden. ${rules.length?`${plural(rules.length,'rule')} still ${rules.length===1?'applies':'apply'} every time you shuffle.`:'There are no rules yet.'}${clash.length?' <b>Some rules contradict each other.</b>':''}</p>`;
     return;
   }
-  el.innerHTML=`${clash.map(t=>`<p class="issue">These rules can’t both be met: ${t} The Randomizer will get as close as it can and show a warning after each shuffle.</p>`).join('')}<div class="rules">${rules.map(r=>`<div class="rule"><span class="tag ${r.type}">${r.type==='apart'?'Apart':r.type==='oneof'?'One of':r.type==='min3'?'3 or more':'Together'}</span><span class="names">${r.type==='oneof'?`<b>${esc(nameOf(r.who))}</b> with ${r.ids.map(id=>esc(nameOf(id))).join(' or ')}`:r.ids.map(id=>esc(nameOf(id))).join(', ')+(r.type==='min3'?' <span class="from">always in a group of 3+</span>':'')}</span>${r.from?`<span class="from">from ${esc(r.from)}</span>`:`<button class="btn ghost small" data-act="rule-del" data-id="${r.id}">Remove</button>`}</div>`).join('')||'<p class="note">No rules yet.</p>'}</div>
+  el.innerHTML=`${clash.map(t=>`<p class="issue">These rules can’t both be met: ${t} The Randomizer will get as close as it can and show a warning after each shuffle.</p>`).join('')}<div class="rules">${rules.map(r=>`<div class="rule"><span class="tag ${r.type}">${r.type==='apart'?'Apart':r.type==='oneof'?'One of':r.type==='min3'?'3 or more':'Together'}</span><span class="names">${r.type==='oneof'?`<b>${esc(nameOf(r.who))}</b> with ${r.ids.map(id=>esc(nameOf(id))).join(' or ')}`:r.type==='apart'&&r.who?`<b>${esc(nameOf(r.who))}</b> away from ${r.ids.map(id=>esc(nameOf(id))).join(', ')}`:r.ids.map(id=>esc(nameOf(id))).join(', ')+(r.type==='min3'?' <span class="from">always in a group of 3+</span>':'')}</span>${r.from?`<span class="from">from ${esc(r.from)}</span>`:`<button class="btn ghost small" data-act="rule-del" data-id="${r.id}">Remove</button>`}</div>`).join('')||'<p class="note">No rules yet.</p>'}</div>
   <div class="draft">
     <div class="seg seg4" role="radiogroup" aria-label="Rule type">
       <button role="radio" aria-checked="${d.type==='apart'}" data-act="draft-type" data-v="apart">Keep apart</button>
       <button role="radio" aria-checked="${d.type==='together'}" data-act="draft-type" data-v="together">Keep together</button>
       <button role="radio" aria-checked="${d.type==='oneof'}" data-act="draft-type" data-v="oneof">With one of</button>
       <button role="radio" aria-checked="${d.type==='min3'}" data-act="draft-type" data-v="min3">Never a pair</button></div>
+    ${d.type==='apart'?`<label class="lbl" for="draft-who">Keep apart</label><select id="draft-who"><option value="">Everyone on the list</option>${studentsOf(c).map(s=>`<option value="${s.id}"${s.id===d.who?' selected':''}>${esc(s.name)}</option>`).join('')}</select>${d.who?'<label class="lbl">from each of</label>':''}`:''}
     ${d.type==='oneof'?`<label class="lbl" for="draft-who">Student</label><select id="draft-who"><option value="">Choose a student…</option>${studentsOf(c).map(s=>`<option value="${s.id}"${s.id===d.who?' selected':''}>${esc(s.name)}</option>`).join('')}</select><label class="lbl">must be with at least one of</label>`:''}
-    ${picker(d.ids,'draft','Add a student to this rule',d.type==='oneof'&&d.who?new Set([d.who]):null)}
-    <div class="row"><button class="btn primary small" data-act="rule-add"${draftReady()?'':' disabled'}>Add rule</button><span class="note">${d.type==='apart'?'None of these students will share a group.':d.type==='oneof'?'Satisfied when the student shares a group with any one of these.':d.type==='min3'?'Each of these students will always be in a group of 3 or more, never in a pair.':'These students will always share a group.'}</span></div>
+    ${picker(d.ids,'draft','Add a student to this rule')}
+    <div class="row"><button class="btn primary small" data-act="rule-add"${draftReady()?'':' disabled'}>Add rule</button><span class="note">${d.type==='apart'?(d.who?`${esc(nameOf(d.who))} won’t share a group with any of these. They can still be with each other.`:'None of these students will share a group.'):d.type==='oneof'?'Satisfied when the student shares a group with any one of these.':d.type==='min3'?'Each of these students will always be in a group of 3 or more, never in a pair.':'These students will always share a group.'}</span></div>
   </div>`;
 }
 function renderCustom(){
@@ -893,12 +914,11 @@ function renderCustom(){
     return;
   }
   el.innerHTML=c.custom.map(g=>{
-    const elsewhere=new Set();c.custom.forEach(o=>{if(o.id!==g.id)o.ids.forEach(id=>elsewhere.add(id))});
     return `<div class="special"><div class="special-head">
       <input type="text" class="ctitle" id="ct-${g.id}" data-cid="${g.id}" placeholder="Name (optional)" aria-label="Group name" value="${esc(g.title||'')}">
       <label class="size-lbl">Size <input type="number" class="csize" id="cs-${g.id}" data-cid="${g.id}" min="1" max="60" placeholder="auto" value="${g.size||''}"></label>
       <button class="btn ghost small" data-act="custom-del" data-id="${g.id}">Remove</button></div>
-      ${picker(g.ids,'custom:'+g.id,'Add a student to this group',elsewhere)}</div>`;
+      ${picker(g.ids,'custom:'+g.id,'Add a student to this group')}</div>`;
   }).join('')+`<div class="row"><button class="btn" data-act="custom-add">+ Add a set group</button></div>`;
 }
 function liveGroups(c){
@@ -1346,7 +1366,7 @@ function doGenerate(){
 function pruneAll(){
   store.classes.forEach(c=>{
     const keep=new Set(studentsOf(c).map(s=>s.id));
-    c.rules=c.rules.map(r=>Object.assign(r,{ids:r.ids.filter(id=>keep.has(id))})).filter(r=>r.type==='oneof'?(keep.has(r.who)&&r.ids.length>=1):r.type==='min3'?r.ids.length>=1:r.ids.length>=2);
+    c.rules=c.rules.map(r=>Object.assign(r,{ids:r.ids.filter(id=>keep.has(id))})).filter(r=>r.type==='oneof'||(r.type==='apart'&&r.who)?(keep.has(r.who)&&r.ids.length>=1):r.type==='min3'?r.ids.length>=1:r.ids.length>=2);
     c.custom.forEach(g=>g.ids=g.ids.filter(id=>keep.has(id)));
   });
   const keep=new Set(studentsOf(cls()).map(s=>s.id));ui.draft.ids=ui.draft.ids.filter(id=>keep.has(id));if(!keep.has(ui.draft.who))ui.draft.who='';
@@ -1458,7 +1478,7 @@ const acts={
   'draft-type'(b){ui.draft.type=b.dataset.v;renderRules()},
   'pick-rm'(b){const l=scopeList(b.dataset.scope);if(!l)return;const i=l.indexOf(b.dataset.id);if(i>=0)l.splice(i,1);save();renderRules();renderCustom();renderSettings()},
   'rule-add'(){const c=cls(),d=ui.draft;if(!draftReady())return;
-    const r={id:uid(),type:d.type,ids:d.ids.filter(id=>d.type!=='oneof'||id!==d.who)};if(d.type==='oneof')r.who=d.who;
+    const one=d.type==='oneof'||(d.type==='apart'&&!!d.who);const r={id:uid(),type:d.type,ids:d.ids.filter(id=>!one||id!==d.who)};if(one)r.who=d.who;
     c.rules.push(r);d.ids=[];d.who='';save();renderRules();renderResults()},
   'rule-del'(b){const c=cls();c.rules=c.rules.filter(r=>r.id!==b.dataset.id);save();renderRules();renderResults()},
   'custom-add'(){cls().custom.push({id:uid(),title:'',size:null,ids:[]});save();renderCustom();renderSettings()},
@@ -1537,8 +1557,6 @@ document.addEventListener('click',e=>{if(!e.target.closest('#opts-panel,#opts-bt
 document.addEventListener('change',e=>{
   const t=e.target,c=cls();
   if(t.id==='backup-file'){const f=t.files&&t.files[0];if(!f)return;f.text().then(x=>restoreFrom(x,`“${f.name}” isn’t a Randomizer backup file.`),()=>restoreFrom('','That file couldn’t be opened.'));return}
-  if(t.classList.contains('pick-add')){if(!t.value)return;const l=scopeList(t.dataset.scope);if(l&&!l.includes(t.value)){if(t.dataset.scope!=='draft')c.custom.forEach(g=>{const i=g.ids.indexOf(t.value);if(i>=0)g.ids.splice(i,1)});l.push(t.value)}save();renderRules();renderCustom();renderSettings();
-    const again=document.querySelector(`.pick-add[data-scope="${t.dataset.scope}"]`);if(again)again.focus();return}
   if(t.id==='classpick'){store.currentId=t.value;ui.sel=null;ui.edit=false;ui.editRoster=false;ui.editSources=false;ui.draft.ids=[];ui.draft.who='';ui.confirmDel=false;ui.histStudent='';save();renderAll();return}
   if(t.id==='draft-who'){ui.draft.who=t.value;ui.draft.ids=ui.draft.ids.filter(id=>id!==t.value);renderRules();return}
   if(t.classList.contains('ls-pick')){const L=LISTS[t.dataset.kind],set=store[L.sets].find(x=>x.id===t.value);if(set){c.settings[L.text]=set.text;c.settings[L.id]=set.id}else c.settings[L.id]=null;ui.lsDel=null;save();renderSettings();return}
@@ -1576,6 +1594,42 @@ document.addEventListener('keydown',e=>{
     closePresent();return}
   if(e.key==='Enter'&&e.target.id==='classname')acts['class-ok']();
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ls-name'))acts['ls-ok'](e.target);
+});
+/* type-ahead name boxes */
+const pk={hi:0};
+function pickShow(inp){
+  const ul=inp.nextElementSibling,pool=pickPool(inp.dataset.scope),m=findNames(pool,inp.value);
+  pk.hi=Math.min(pk.hi,Math.max(0,m.length-1));
+  ul.innerHTML=m.map((s,i)=>`<li data-id="${s.id}"${i===pk.hi?' class="on"':''}>${esc(s.name)}</li>`).join('')||`<li class="none">${pool.length?'No match':'Everyone is added'}</li>`;
+  ul.hidden=false;const on=ul.children[pk.hi];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+}
+function pickAdd(scope,ids,leftover,reopen){
+  const c=cls(),l=scopeList(scope);
+  if(l)ids.forEach(id=>{if(l.includes(id))return;if(scope!=='draft')c.custom.forEach(g=>{const i=g.ids.indexOf(id);if(i>=0)g.ids.splice(i,1)});l.push(id)});
+  pk.hi=0;save();renderRules();renderCustom();renderSettings();
+  const box=document.querySelector(`.pick-type[data-scope="${scope}"]`);if(!box)return;
+  box.value=leftover||'';box.title=leftover?'Not matched: '+leftover:'';box.focus({preventScroll:true});if(reopen)pickShow(box);
+}
+function pickList(inp,text){
+  const pool=pickPool(inp.dataset.scope),seen=new Set(),got=[],miss=[];
+  text.split(/[,;\n\t]+/).map(x=>x.trim()).filter(Boolean).forEach(part=>{const s=resolveName(pool,part);if(s&&!seen.has(s.id)){seen.add(s.id);got.push(s.id)}else if(!s)miss.push(part)});
+  pickAdd(inp.dataset.scope,got,miss.join(', '));
+}
+const isPick=t=>t&&t.classList&&t.classList.contains('pick-type');
+document.addEventListener('click',e=>{if(isPick(e.target))pickShow(e.target)});
+document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('.suggest li[data-id]');if(!li)return;e.preventDefault();const inp=li.parentNode.previousElementSibling;pickAdd(inp.dataset.scope,[li.dataset.id],'',true)});
+document.addEventListener('input',e=>{if(isPick(e.target)){pk.hi=0;e.target.title='';pickShow(e.target)}});
+document.addEventListener('focusout',e=>{if(isPick(e.target))e.target.nextElementSibling.hidden=true});
+document.addEventListener('paste',e=>{if(!isPick(e.target))return;const text=(e.clipboardData||window.clipboardData).getData('text');if(/[,;\n\t]/.test(text)){e.preventDefault();pickList(e.target,e.target.value+','+text)}});
+document.addEventListener('keydown',e=>{
+  const inp=e.target;if(!isPick(inp))return;const ul=inp.nextElementSibling,scope=inp.dataset.scope;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=findNames(pickPool(scope),inp.value).length;if(!ul.hidden&&n)pk.hi=(pk.hi+(e.key==='ArrowDown'?1:-1)+n)%n;pickShow(inp)}
+  else if(e.key==='Enter'){e.preventDefault();const v=inp.value;
+    if(!v.trim()){if(scope==='draft'&&draftReady()){acts['rule-add']();const b=document.querySelector('.pick-type[data-scope="draft"]');if(b)b.focus({preventScroll:true})}return}
+    if(/[,;]/.test(v)){pickList(inp,v);return}
+    const s=findNames(pickPool(scope),v)[pk.hi];if(s)pickAdd(scope,[s.id],'')}
+  else if(e.key==='Escape'){e.stopPropagation();if(inp.value||!ul.hidden){inp.value='';inp.title='';ul.hidden=true}else inp.blur()}
+  else if(e.key==='Backspace'&&!inp.value){const l=scopeList(scope);if(l&&l.length){e.preventDefault();l.pop();pickAdd(scope,[],'')}}
 });
 let fitTimer=null;const refit=()=>{clearTimeout(fitTimer);fitTimer=setTimeout(()=>{if(!ui.dealing)fitPresent()},120)};
 window.addEventListener('resize',refit);document.addEventListener('fullscreenchange',refit);
