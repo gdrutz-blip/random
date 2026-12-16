@@ -10,6 +10,7 @@ Glen Drutz ("Mr. Drutz") is a grade 8 teacher. He presents from a laptop trackpa
 ## What it has (so you don't rebuild it)
 - Groups by size or number, group names, set groups, roles, marker/calculator holders.
 - Rules: keep apart, keep together, with one of, never a pair. Contradictions are flagged, not fatal.
+- Boy/girl balance (More group options, per class): no group gets exactly one boy or one girl. Students are marked by tapping chips in "Mark boys and girls" mode (stored as `gen: 'b'|'g'` on the student). Other rules win over balance; shortfalls show in teacher view only, never on the projector.
 - Keep apart can also keep one student away from several others (a rule with `who`); they can still be with each other.
 - Names in rules and set groups are added with a type-ahead box (Enter adds the best match; commas or a paste add several; Enter on an empty rule box adds the rule).
 - Students: absences clear each day, multiple and combined classes, backup as a file (Download / Open) or as text (Copy / Restore). Open tabs stay in sync through the `storage` event.

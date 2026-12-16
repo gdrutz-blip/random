@@ -127,6 +127,10 @@ input[type=checkbox]{accent-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .stu{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:14px}
 .stu:hover{border-color:var(--muted)}
+.gtag{margin-left:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--line);color:var(--muted)}
+.gstu[data-gen=b] .gtag{background:#dbe8fb;color:#1d4f91}
+.gstu[data-gen=g] .gtag{background:#f6dcea;color:#8a2459}
+.gmark-h{font-size:14px;margin:0 0 8px}
 .stu[aria-pressed=true]{color:var(--warn);text-decoration:line-through;background:var(--warn-bg);border-color:transparent}
 .combo{margin:0;font-size:13px;background:var(--surface-2);border-radius:8px;padding:8px 10px}
 .checks{display:flex;flex-wrap:wrap;gap:6px 16px}
@@ -557,7 +561,7 @@ const STYLES={tumble:'Tumble',slot:'Slot machine',deal:'Card deal',rain:'Name ra
 /* no class lists are built in: each teacher adds their own, saved in their browser */
 const DEFAULT_LISTS=[];
 
-const defaultSettings=()=>({mode:'size',size:3,count:8,leftover:'smaller',titleStyle:'boards',titleList:'',avoidRepeats:true,marker:false,calc:false,roles:false,roleList:'Scribe, Reporter, Timekeeper, Materials'});
+const defaultSettings=()=>({mode:'size',size:3,count:8,leftover:'smaller',titleStyle:'boards',titleList:'',avoidRepeats:true,balance:false,marker:false,calc:false,roles:false,roleList:'Scribe, Reporter, Timekeeper, Materials'});
 function newClass(name){return {id:uid(),name:name||'My class',students:[],rules:[],custom:[],settings:defaultSettings(),rounds:[],sources:null}}
 /* adds any built-in class lists (none right now), reusing a class that already has that name */
 function seed(s){
@@ -690,10 +694,37 @@ function generate(c,history){
   const big=new Set(rules.filter(r=>r.type==='min3').flatMap(r=>r.ids).filter(id=>pset.has(id)));
   const needs={},wantedBy={};
   oneof.forEach(r=>{(needs[r.who]=needs[r.who]||[]).push(r.opts);r.opts.forEach(o=>(wantedBy[o]=wantedBy[o]||[]).push(r))});
+  /* balance boys and girls: no group with exactly one boy or exactly one girl (a gender with only one student here is skipped, since that can't be fixed) */
+  const genOf={};let bal=false;
+  if(c.settings.balance){const here=hereOf(c),nb=here.filter(s=>s.gen==='b').length,ng=here.filter(s=>s.gen==='g').length;
+    here.forEach(s=>{if((s.gen==='b'&&nb>1)||(s.gen==='g'&&ng>1)){genOf[s.id]=s.gen;bal=true}})}
+  const balBad=m=>{let b=0,g=0;m.forEach(id=>{if(genOf[id]==='b')b++;else if(genOf[id]==='g')g++});return (b===1?1:0)+(g===1?1:0)};
   const recent=new Map();
   if(c.settings.avoidRepeats)history.forEach((round,ri)=>{const w=3-ri;round.forEach(ids=>{for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=pairKey(ids[i],ids[j]);recent.set(k,(recent.get(k)||0)+w)}})});
   const units=[...clusters.values()].map(ids=>{const pins=ids.map(id=>pinOf[id]).filter(v=>v!==undefined);return {ids,pin:pins.length?pins[0]:null}});
   const fixedU=units.filter(u=>u.pin!==null),freeU=units.filter(u=>u.pin===null);
+  /* swaps single, unpinned students between groups to fix boy/girl balance without breaking other rules; returns the change in placement cost */
+  const movable=new Set(freeU.filter(u=>u.ids.length===1).map(u=>u.ids[0]));
+  const gcost=(m,cap)=>{let x=500*balBad(m);for(let i=0;i<m.length;i++){const a=m[i];if(big.has(a)&&cap<3)x+=1000;for(let j=i+1;j<m.length;j++){const b=m[j];if(apart[a]&&apart[a].has(b))x+=1000;if(recent.size)x+=recent.get(pairKey(a,b))||0}}return x};
+  const oneofCost=w=>oneof.reduce((x,r)=>x+(r.opts.some(o=>w[o]===w[r.who])?0:1000),0);
+  function balRepair(gs,whereG){
+    const badAll=()=>gs.reduce((x,m)=>x+balBad(m),0),before=badAll();let delta=0;
+    for(let it=0;it<60;it++){
+      let bestD=0,bestS=null;const base=oneofCost(whereG);
+      gs.forEach((A,ga)=>{if(!balBad(A))return;const cA=gcost(A,groups[ga].cap);
+        A.forEach(a=>{if(!movable.has(a))return;
+          gs.forEach((B,gb)=>{if(gb===ga)return;const cB=gcost(B,groups[gb].cap);
+            B.forEach(b=>{if(!movable.has(b)||genOf[a]===genOf[b])return;
+              const nA=A.map(x=>x===a?b:x),nB=B.map(x=>x===b?a:x);
+              whereG[a]=gb;whereG[b]=ga;const o=oneof.length?oneofCost(whereG)-base:0;whereG[a]=ga;whereG[b]=gb;
+              const d=gcost(nA,groups[ga].cap)+gcost(nB,groups[gb].cap)-cA-cB+o;
+              if(d<bestD){bestD=d;bestS=[ga,a,gb,b]}
+            })})})});
+      if(!bestS||bestD>=0)break;
+      const [ga,a,gb,b]=bestS;gs[ga][gs[ga].indexOf(a)]=b;gs[gb][gs[gb].indexOf(b)]=a;whereG[a]=gb;whereG[b]=ga;delta+=bestD;
+    }
+    return delta-500*(badAll()-before);
+  }
   let best=null;
   for(let t=0;t<500;t++){
     const gs=groups.map(()=>[]);let score=0;const whereG={};
@@ -715,8 +746,10 @@ function generate(c,history){
       });
       const gi=pickOne(opts);gs[gi].push(...u.ids);u.ids.forEach(id=>whereG[id]=gi);score+=min;
     }
+    if(bal&&gs.some(m=>balBad(m)))score+=balRepair(gs,whereG);
     oneof.forEach(r=>{if(!r.opts.some(o=>whereG[o]===whereG[r.who]))score+=1000});
     big.forEach(id=>{if(gs[whereG[id]].length<3)score+=1000});
+    if(bal)gs.forEach(m=>{score+=500*balBad(m)});
     if(!best||score<best.score)best={score,gs};
     if(score===0)break;
   }
@@ -749,6 +782,15 @@ function check(c,groups){
       issues.push(`${ids.map(id=>'<b>'+nm(id)+'</b>').join(', ')} should be together but are split up.`);
     }
   });
+  if(c.settings.balance){
+    const gen={};studentsOf(c).forEach(s=>{if(s.gen)gen[s.id]=s.gen});
+    const all=groups.flatMap(g=>g.ids),tot=k=>all.filter(id=>gen[id]===k).length;
+    [['b','boy'],['g','girl']].forEach(([k,w])=>{
+      if(tot(k)===1){issues.push({bal:true,t:`Only one ${w} is here, so one group has a single ${w}.`});return}
+      const bad=groups.filter(g=>g.ids.filter(id=>gen[id]===k).length===1).map(g=>esc(g.title));
+      if(bad.length)issues.push({bal:true,t:`${bad.join(', ')} ${bad.length===1?'has':'have'} only one ${w}${bad.length>1?' each':''}. The group sizes or rules didn’t allow a perfect balance.`});
+    });
+  }
   groups.forEach(g=>{if(g.ids.length===1){const cg=g.customId&&c.custom.find(x=>x.id===g.customId);if(!(cg&&cg.size===1))issues.push({solo:true,t:`<b>${nm(g.ids[0])}</b> is on their own in ${esc(g.title)}.`})}});
   c.custom.forEach(cg=>{
     const gi=groups.findIndex(g=>g.customId===cg.id);if(gi<0)return;
@@ -795,11 +837,14 @@ function renderStudents(){
   const here=list.filter(s=>!s.absent).length,away=list.length-here;
   el.innerHTML=`${c.sources?`<p class="combo">Combines <b>${sourcesOf(c).map(s=>esc(s.name)).join(' + ')||'no classes yet'}</b>. Rules from those classes apply here too. <button class="btn ghost small" data-act="sources-edit">Change</button></p>`:''}
   <p class="meta"><b>${here}</b> here${away?` · <span class="away">${away} absent</span>`:''}</p>
-  <div class="chips">${list.map(s=>`<button class="stu" data-act="toggle-absent" data-id="${s.id}" aria-pressed="${!!s.absent}" title="${s.absent?'Absent: tap to mark here':'Tap to mark absent'}">${esc(s.name)}</button>`).join('')||'<p class="note">No students yet.</p>'}</div>
-  ${list.length?'<p class="note">Tap a name to mark them absent. Absences clear by themselves each new day and carry over between classes.</p>':''}
-  <div class="row">${c.sources?'':`<button class="btn" data-act="roster-edit">${c.students.length?'Edit list':'Add students'}</button>`}${away?'<button class="btn" data-act="all-here">Everyone’s here</button>':''}</div>`;
+  ${ui.markGender&&list.length?`<p class="gmark-h"><b>Marking boys and girls.</b> Tap a name to switch it: boy, girl, not marked. ${genderNote(c)}</p>`:''}
+  <div class="chips">${list.map(s=>ui.markGender?`<button class="stu gstu" data-act="cycle-gender" data-id="${s.id}" data-gen="${s.gen||''}" title="Tap to switch: boy, girl, not marked">${esc(s.name)}<span class="gtag">${s.gen==='b'?'Boy':s.gen==='g'?'Girl':'–'}</span></button>`:`<button class="stu" data-act="toggle-absent" data-id="${s.id}" aria-pressed="${!!s.absent}" title="${s.absent?'Absent: tap to mark here':'Tap to mark absent'}">${esc(s.name)}</button>`).join('')||'<p class="note">No students yet.</p>'}</div>
+  ${list.length&&!ui.markGender?'<p class="note">Tap a name to mark them absent. Absences clear by themselves each new day and carry over between classes.</p>':''}
+  <div class="row">${ui.markGender?'<button class="btn primary" data-act="gender-mark">Done marking</button>':`${c.sources?'':`<button class="btn" data-act="roster-edit">${c.students.length?'Edit list':'Add students'}</button>`}${away?'<button class="btn" data-act="all-here">Everyone’s here</button>':''}${c.settings.balance&&list.length?'<button class="btn ghost" data-act="gender-mark">Mark boys and girls</button>':''}`}</div>`;
 }
-function renderMorePill(){const st=cls().settings,on=[st.marker&&'marker',st.calc&&'calculator',st.roles&&'roles'].filter(Boolean);$('#more-count').textContent=on.length?' · '+on.join(', ')+' on':''}
+function genderNote(c){const l=studentsOf(c),b=l.filter(s=>s.gen==='b').length,g=l.filter(s=>s.gen==='g').length,u=l.length-b-g;
+  return l.length?`${plural(b,'boy')}, ${plural(g,'girl')}${u?`, ${u} not marked`:''}.${u?' Students who aren’t marked are placed anywhere.':''}`:'No students yet.'}
+function renderMorePill(){const st=cls().settings,on=[st.balance&&'boy/girl balance',st.marker&&'marker',st.calc&&'calculator',st.roles&&'roles'].filter(Boolean);$('#more-count').textContent=on.length?' · '+on.join(', ')+' on':''}
 function renderSettings(){
   const c=cls(),st=c.settings,el=$('#settings');
   renderMorePill();
@@ -820,6 +865,9 @@ function renderSettings(){
     <option value="smaller"${st.leftover==='smaller'?' selected':''}>Make some groups one smaller</option>
     <option value="bigger"${st.leftover==='bigger'?' selected':''}>Add extra students to other groups</option></select>`:''}
   <label class="check"><input type="checkbox" id="avoid"${st.avoidRepeats?' checked':''}> Try not to repeat partners from the last 3 rounds</label>
+  <label class="check"><input type="checkbox" id="balance"${st.balance?' checked':''}> Balance boys and girls (no group has just one boy or just one girl)</label>
+  ${st.balance?`<div class="stack roles-box"><p class="note">${genderNote(c)} Groups of 3 can only be all boys or all girls, so groups of 2 or 4 work best.</p>
+    <div class="row"><button class="btn small" data-act="gender-mark">${ui.markGender?'Done marking':'Mark boys and girls'}</button></div></div>`:''}
   <label class="check"><input type="checkbox" id="marker"${st.marker?' checked':''}> Pick who holds the marker first in each group</label>
   <label class="check"><input type="checkbox" id="calc"${st.calc?' checked':''}> Pick who grabs a calculator</label>
   <label class="check"><input type="checkbox" id="roles-on"${st.roles?' checked':''}> Give each student in a group a role</label>
@@ -947,7 +995,7 @@ function renderResults(){
     <ul>${g.ids.map(id=>ui.edit?`<li><button class="mem${sel===id?' sel':''}" data-act="ed-pick" data-id="${id}"><span class="mn">${esc(nameOf(id))}</span>${tokens(g,id)}${roleTag(g,id)}</button></li>`:`<li><span class="mem"><span class="mn">${esc(nameOf(id))}</span>${tokens(g,id)}${roleTag(g,id)}</span></li>`).join('')||'<li class="note" style="padding:5px 8px">Empty</li>'}</ul>
     ${sel&&selIn!==gi?`<button class="btn small moveto" data-act="ed-move" data-gi="${gi}">${selIn<0?'Put':'Move'} ${esc(nameOf(sel))} here</button>`:''}</article>`).join('');
   const issues=check(c,groups);
-  const ruleIssues=issues.filter(x=>!x.solo),solo=issues.filter(x=>x.solo).map(x=>x.t);
+  const ruleIssues=issues.filter(x=>!x.solo&&!x.bal),solo=issues.filter(x=>x.solo||x.bal).map(x=>x.t);
   const shown=store.hideRules?(ruleIssues.length?[`${plural(ruleIssues.length,'rule')} ${ruleIssues.length===1?"wasn't":"weren't"} met. Click <b>Show</b> on Rules to see which.`]:[]):ruleIssues;
   issuesEl.innerHTML=issues.length?shown.concat(solo).map(t=>`<p class="issue">${t}</p>`).join(''):(rulesOf(c).length||c.custom.length?'<p class="allgood">Every rule is met.</p>':'');
   $('#keep-row').innerHTML=`<button class="btn small" data-act="keep-titles">Keep these group names</button><span class="note">Renamed a group above? This uses the same names next time you shuffle.</span>`;
@@ -1037,7 +1085,7 @@ function renderPresent(){
     fitPresent();return;
   }
   grid.style.display='';
-  const broken=check(c,groups).filter(x=>!x.solo).length;
+  const broken=check(c,groups).filter(x=>!x.solo&&!x.bal).length;
   $('#present-sub').textContent=(c.settings.titleStyle==='boards'?'Find your board!':'Find your group!')+(broken?` · ⚠ ${broken} rule${broken===1?'':'s'} not met (see teacher view)`:'');
   const ed=ui.edit;
   grid.innerHTML=groups.map((g,gi)=>`<section class="pcard${ed?' editing':''}" style="--m:var(--m${gi%6+1})"${ed?` data-act="ed-move" data-gi="${gi}"`:''}><h3>${esc(g.title)}</h3><ul>${g.ids.map(id=>ed?`<li class="pn"><button class="pn-btn${ui.sel===id?' sel':''}" data-act="ed-pick" data-id="${id}"><span class="pname">${esc(nameOf(id))}</span>${tokens(g,id)}${roleTag(g,id)}</button></li>`:`<li class="pn"><span class="pname">${esc(nameOf(id))}</span>${tokens(g,id)}${roleTag(g,id)}</li>`).join('')||(ed?'<li class="pn pn-empty">Empty</li>':'')}</ul></section>`).join('');
@@ -1460,6 +1508,8 @@ const acts={
   'pick-reset'(){const c=cls();c.picked={day:today(),ids:[]};save();$('#pick-detail').textContent=`Turns start over. ${hereOf(c).length} to pick.`},
   'copy'(b){if(!cur(cls()))doGenerate();copyText(groupsText(),b)},
   'toggle-absent'(b){const s=studentsOf(cls()).find(s=>s.id===b.dataset.id);if(!s)return;s.absent=!s.absent;store.absentDay=today();save();renderStudents();renderSettings()},
+  'gender-mark'(){ui.markGender=!ui.markGender;renderStudents();renderSettings();if(ui.markGender){const el=$('#students');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'})}},
+  'cycle-gender'(b){const s=studentsOf(cls()).find(s=>s.id===b.dataset.id);if(!s)return;s.gen=s.gen==='b'?'g':s.gen==='g'?undefined:'b';if(!s.gen)delete s.gen;save();renderStudents();renderSettings();renderResults();const nb=document.querySelector(`[data-act="cycle-gender"][data-id="${s.id}"]`);if(nb)nb.focus()},
   'all-here'(){studentsOf(cls()).forEach(s=>s.absent=false);save();renderStudents();renderSettings()},
   'roster-edit'(){ui.editRoster=true;renderStudents();setTimeout(()=>$('#roster')&&$('#roster').focus())},
   'roster-cancel'(){ui.editRoster=false;renderStudents()},
@@ -1557,7 +1607,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#opts-panel,#opts-bt
 document.addEventListener('change',e=>{
   const t=e.target,c=cls();
   if(t.id==='backup-file'){const f=t.files&&t.files[0];if(!f)return;f.text().then(x=>restoreFrom(x,`“${f.name}” isn’t a Randomizer backup file.`),()=>restoreFrom('','That file couldn’t be opened.'));return}
-  if(t.id==='classpick'){store.currentId=t.value;ui.sel=null;ui.edit=false;ui.editRoster=false;ui.editSources=false;ui.draft.ids=[];ui.draft.who='';ui.confirmDel=false;ui.histStudent='';save();renderAll();return}
+  if(t.id==='classpick'){store.currentId=t.value;ui.sel=null;ui.edit=false;ui.editRoster=false;ui.editSources=false;ui.draft.ids=[];ui.draft.who='';ui.confirmDel=false;ui.histStudent='';ui.markGender=false;save();renderAll();return}
   if(t.id==='draft-who'){ui.draft.who=t.value;ui.draft.ids=ui.draft.ids.filter(id=>id!==t.value);renderRules();return}
   if(t.classList.contains('ls-pick')){const L=LISTS[t.dataset.kind],set=store[L.sets].find(x=>x.id===t.value);if(set){c.settings[L.text]=set.text;c.settings[L.id]=set.id}else c.settings[L.id]=null;ui.lsDel=null;save();renderSettings();return}
   if(t.id==='roles-on'){c.settings.roles=t.checked;save();renderSettings();return}
@@ -1567,6 +1617,7 @@ document.addEventListener('change',e=>{
   if(t.id==='leftover'){c.settings.leftover=t.value;save();renderSettings();return}
   if(t.id==='titleStyle'){c.settings.titleStyle=t.value;save();renderSettings();return}
   if(t.id==='avoid'){c.settings.avoidRepeats=t.checked;save();return}
+  if(t.id==='balance'){c.settings.balance=t.checked;if(!t.checked)ui.markGender=false;else if(!studentsOf(c).some(s=>s.gen))ui.markGender=true;save();renderStudents();renderSettings();renderResults();return}
   if(t.id==='marker'||t.id==='calc'){c.settings[t.id]=t.checked;fixAllTokens(c);save();renderMorePill();renderResults();if(!$('#present').hidden&&!ui.dealing)renderPresent();return}
   if(t.id==='num'){renderSettings();return}
   if(t.id==='hist-student'){ui.histStudent=t.value;renderHistory();const s=$('#hist-student');if(s)s.focus();return}
