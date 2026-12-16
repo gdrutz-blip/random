@@ -844,7 +844,7 @@ function renderStudents(){
 }
 function genderNote(c){const l=studentsOf(c),b=l.filter(s=>s.gen==='b').length,g=l.filter(s=>s.gen==='g').length,u=l.length-b-g;
   return l.length?`${plural(b,'boy')}, ${plural(g,'girl')}${u?`, ${u} not marked`:''}.${u?' Students who aren’t marked are placed anywhere.':''}`:'No students yet.'}
-function renderMorePill(){const st=cls().settings,on=[st.balance&&'boy/girl balance',st.marker&&'marker',st.calc&&'calculator',st.roles&&'roles'].filter(Boolean);$('#more-count').textContent=on.length?' · '+on.join(', ')+' on':''}
+function renderMorePill(){const st=cls().settings,on=[st.marker&&'marker',st.calc&&'calculator',st.roles&&'roles',st.balance&&'boy/girl balance'].filter(Boolean);$('#more-count').textContent=on.length?' · '+on.join(', ')+' on':''}
 function renderSettings(){
   const c=cls(),st=c.settings,el=$('#settings');
   renderMorePill();
@@ -864,17 +864,17 @@ function renderSettings(){
   $('#settings-more').innerHTML=`${st.mode==='size'?`<label class="lbl" for="leftover">When it doesn’t divide evenly</label><select id="leftover">
     <option value="smaller"${st.leftover==='smaller'?' selected':''}>Make some groups one smaller</option>
     <option value="bigger"${st.leftover==='bigger'?' selected':''}>Add extra students to other groups</option></select>`:''}
-  <label class="check"><input type="checkbox" id="avoid"${st.avoidRepeats?' checked':''}> Try not to repeat partners from the last 3 rounds</label>
-  <label class="check"><input type="checkbox" id="balance"${st.balance?' checked':''}> Balance boys and girls (no group has just one boy or just one girl)</label>
-  ${st.balance?`<div class="stack roles-box"><p class="note">${genderNote(c)} Groups of 3 can only be all boys or all girls, so groups of 2 or 4 work best.</p>
-    <div class="row"><button class="btn small" data-act="gender-mark">${ui.markGender?'Done marking':'Mark boys and girls'}</button></div></div>`:''}
   <label class="check"><input type="checkbox" id="marker"${st.marker?' checked':''}> Pick who holds the marker first in each group</label>
   <label class="check"><input type="checkbox" id="calc"${st.calc?' checked':''}> Pick who grabs a calculator</label>
+  <label class="check"><input type="checkbox" id="avoid"${st.avoidRepeats?' checked':''}> Try not to repeat partners from the last 3 rounds</label>
   <label class="check"><input type="checkbox" id="roles-on"${st.roles?' checked':''}> Give each student in a group a role</label>
   ${st.roles?`<div class="stack roles-box"><div id="role-bar">${listBar('role',st)}</div>
     <label class="sr" for="roleList">Roles</label><textarea id="roleList" rows="3" placeholder="Scribe, Reporter, Timekeeper, Materials">${esc(st.roleList)}</textarea>
     <p class="note" id="role-count">${roleCountNote(st)}</p>
-    ${cur(c)&&cur(c).groups.length?'<div class="row"><button class="btn small" data-act="roles-now">Give roles to the groups on the board now</button></div>':''}</div>`:''}`;
+    ${cur(c)&&cur(c).groups.length?'<div class="row"><button class="btn small" data-act="roles-now">Give roles to the groups on the board now</button></div>':''}</div>`:''}
+  <label class="check"><input type="checkbox" id="balance"${st.balance?' checked':''}> Balance boys and girls (no group has just one boy or just one girl)</label>
+  ${st.balance?`<div class="stack roles-box"><p class="note">${genderNote(c)} Groups of 3 can only be all boys or all girls, so groups of 2 or 4 work best.</p>
+    <div class="row"><button class="btn small" data-act="gender-mark">${ui.markGender?'Done marking':'Mark boys and girls'}</button></div></div>`:''}`;
 }
 /* saved lists (group names and roles) are shared by all classes */
 const LISTS={
