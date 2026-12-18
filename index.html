@@ -358,8 +358,9 @@ span.mem:hover{background:transparent}
     <div class="tray"><details class="fold" data-k="display"><summary>Display</summary><div id="display" class="stack"></div></details></div>
     <div class="tray">
       <details class="fold" data-k="backup">
-        <summary>Save &amp; restore</summary>
+        <summary>Save &amp; restore<span class="pill" id="backup-count"></span></summary>
         <div class="stack">
+          <p class="status bad" id="save-warn" hidden>This browser has stopped saving your changes (it may be full, or this may be a private window). Download a backup file now so nothing is lost when you close this tab.</p>
           <p class="note">Everything is saved in this browser on this device only. A backup file holds all of it: your classes and student lists, rules, set groups, group names and roles, saved lists, group history and settings.</p>
           <p class="lbl">1. Back up</p>
           <div class="row"><button class="btn" data-act="backup-download">Download backup file</button></div>
@@ -603,7 +604,10 @@ function load(){
   if(!s.lists)seed(s);
   return s;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+/* if the browser refuses to save (storage full, or a private window), say so quietly in Save & restore; nothing in this tab is lost */
+let saveFailed=false;
+function save(){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){ok=false}if(ok!==!saveFailed){saveFailed=!ok;showSaveWarn()}return ok}
+function showSaveWarn(){const w=document.getElementById('save-warn'),p=document.getElementById('backup-count');if(w)w.hidden=!saveFailed;if(p)p.textContent=saveFailed?' · not saving':''}
 
 let store=normalize(load());save();
 const ui={editRoster:false,editSources:false,classMode:'view',confirmDel:false,draft:{type:'apart',ids:[],who:''},sel:null,dealing:false,
@@ -705,19 +709,27 @@ function generate(c,history){
   const fixedU=units.filter(u=>u.pin!==null),freeU=units.filter(u=>u.pin===null);
   /* swaps single, unpinned students between groups to fix boy/girl balance without breaking other rules; returns the change in placement cost */
   const movable=new Set(freeU.filter(u=>u.ids.length===1).map(u=>u.ids[0]));
-  const gcost=(m,cap)=>{let x=500*balBad(m);for(let i=0;i<m.length;i++){const a=m[i];if(big.has(a)&&cap<3)x+=1000;for(let j=i+1;j<m.length;j++){const b=m[j];if(apart[a]&&apart[a].has(b))x+=1000;if(recent.size)x+=recent.get(pairKey(a,b))||0}}return x};
   const oneofCost=w=>oneof.reduce((x,r)=>x+(r.opts.some(o=>w[o]===w[r.who])?0:1000),0);
+  /* students named in a "with at least one of" rule: only swaps involving them can change that rule's cost */
+  const inOneof=new Set(oneof.flatMap(r=>[r.who,...r.opts]));
+  const pc=(a,b)=>(apart[a]&&apart[a].has(b)?1000:0)+(recent.size?(recent.get(pairKey(a,b))||0):0);
+  const bigC=(a,cap)=>big.has(a)&&cap<3?1000:0;
+  const bb=(nb,ng)=>(nb===1?1:0)+(ng===1?1:0);
+  const gk=id=>genOf[id]==='b'?1:0,gg=id=>genOf[id]==='g'?1:0;
+  /* change in one group's cost when student "out" is swapped for student "in" (only the pairs that involve them change) */
+  const swapD=(M,cap,nb,ng,out,inn)=>{let d=500*(bb(nb-gk(out)+gk(inn),ng-gg(out)+gg(inn))-bb(nb,ng))+bigC(inn,cap)-bigC(out,cap);
+    for(let i=0;i<M.length;i++){const m=M[i];if(m!==out)d+=pc(inn,m)-pc(out,m)}return d};
   function balRepair(gs,whereG){
     const badAll=()=>gs.reduce((x,m)=>x+balBad(m),0),before=badAll();let delta=0;
     for(let it=0;it<60;it++){
       let bestD=0,bestS=null;const base=oneofCost(whereG);
-      gs.forEach((A,ga)=>{if(!balBad(A))return;const cA=gcost(A,groups[ga].cap);
+      const nb=gs.map(m=>m.reduce((x,id)=>x+gk(id),0)),ng=gs.map(m=>m.reduce((x,id)=>x+gg(id),0));
+      gs.forEach((A,ga)=>{if(!bb(nb[ga],ng[ga]))return;const capA=groups[ga].cap;
         A.forEach(a=>{if(!movable.has(a))return;
-          gs.forEach((B,gb)=>{if(gb===ga)return;const cB=gcost(B,groups[gb].cap);
+          gs.forEach((B,gb)=>{if(gb===ga)return;const capB=groups[gb].cap;
             B.forEach(b=>{if(!movable.has(b)||genOf[a]===genOf[b])return;
-              const nA=A.map(x=>x===a?b:x),nB=B.map(x=>x===b?a:x);
-              whereG[a]=gb;whereG[b]=ga;const o=oneof.length?oneofCost(whereG)-base:0;whereG[a]=ga;whereG[b]=gb;
-              const d=gcost(nA,groups[ga].cap)+gcost(nB,groups[gb].cap)-cA-cB+o;
+              let o=0;if(oneof.length&&(inOneof.has(a)||inOneof.has(b))){whereG[a]=gb;whereG[b]=ga;o=oneofCost(whereG)-base;whereG[a]=ga;whereG[b]=gb}
+              const d=swapD(A,capA,nb[ga],ng[ga],a,b)+swapD(B,capB,nb[gb],ng[gb],b,a)+o;
               if(d<bestD){bestD=d;bestS=[ga,a,gb,b]}
             })})})});
       if(!bestS||bestD>=0)break;
@@ -725,8 +737,10 @@ function generate(c,history){
     }
     return delta-500*(badAll()-before);
   }
-  let best=null;
+  let best=null;const t0=performance.now();
   for(let t=0;t<500;t++){
+    /* big classes with boy/girl balance can take seconds per 500 tries: stop at about 0.6 s, keeping the best so far */
+    if(t>=20&&performance.now()-t0>600)break;
     const gs=groups.map(()=>[]);let score=0;const whereG={};
     fixedU.forEach(u=>{gs[u.pin].push(...u.ids);u.ids.forEach(id=>whereG[id]=u.pin)});
     const order=shuffle(freeU.slice()).sort((a,b)=>b.ids.length-a.ids.length);
@@ -1298,10 +1312,11 @@ function pickRun(){
   const dur=(reduced||store.animStyle==='none')?0:store.anim==='quick'?650:1500;
   detEl.textContent='';nameEl.classList.remove('land');
   if(!dur){nameEl.textContent=final;detEl.textContent=detail;return}
-  ui.picking=true;$('#pick-run').disabled=true;nameEl.classList.add('spinning');
+  /* names flicker past while it spins: keep screen readers quiet until the final name lands */
+  ui.picking=true;$('#pick-run').disabled=true;nameEl.classList.add('spinning');nameEl.setAttribute('aria-live','off');
   const start=performance.now();let d=40;
   const step=()=>{
-    if(performance.now()-start>=dur){nameEl.textContent=final;nameEl.classList.remove('spinning');void nameEl.offsetWidth;nameEl.classList.add('land');detEl.textContent=detail;ui.picking=false;$('#pick-run').disabled=false;blip(760,.15,.07);return}
+    if(performance.now()-start>=dur){nameEl.setAttribute('aria-live','polite');nameEl.textContent=final;nameEl.classList.remove('spinning');void nameEl.offsetWidth;nameEl.classList.add('land');detEl.textContent=detail;ui.picking=false;$('#pick-run').disabled=false;blip(760,.15,.07);return}
     nameEl.textContent=pickOne(pool);blip(rnd(250,350),.03,.03);d*=1.1;setTimeout(step,d);
   };step();
 }
@@ -1498,7 +1513,7 @@ const acts={
   'timer-hide'(){timerPause();T.done=false;T.shown=false;$('#timer-panel').hidden=true;renderTimer();if(!ui.dealing)fitPresent()},
   'pick-open'(){audioOn();$('#pick').hidden=false;ui.pickedOnce=false;renderPickMode();showPickPrompt();$('#pick-run').focus()},
   'pick-close'(){$('#pick').hidden=true},
-  'wheel-open'(){audioOn();W.rot=0;$('#wheel-name').textContent='';$('#wheel').hidden=false;renderWheel();$('#wheel-spin').focus()},
+  'wheel-open'(){audioOn();W.rot=0;$('#wheel-name').textContent='';$('#wheel-name').classList.remove('land');$('#wheel').hidden=false;renderWheel();$('#wheel-spin').focus()},
   'wheel-close'(){if(!W.spinning)$('#wheel').hidden=true},
   'wheel-spin'(){audioOn();wheelSpin()},
   'wheel-back'(b){if(W.spinning)return;const w=wheelState(cls());w.ids=w.ids.filter(x=>x!==b.dataset.id);save();renderWheel()},
@@ -1559,7 +1574,7 @@ const acts={
   },
   'ed-remove'(){
     if(!ui.sel)return;const groups=cur(cls()).groups,a=whereIs(groups,ui.sel);if(a<0)return;
-    groups[a].ids.splice(groups[a].ids.indexOf(ui.sel),1);if(groups[a].marker===ui.sel)delete groups[a].marker;refillRoles(cls(),groups[a]);
+    groups[a].ids.splice(groups[a].ids.indexOf(ui.sel),1);if(groups[a].marker===ui.sel)delete groups[a].marker;if(groups[a].calc===ui.sel)delete groups[a].calc;refillRoles(cls(),groups[a]);
     const s=studentsOf(cls()).find(x=>x.id===ui.sel);if(s){s.absent=true;store.absentDay=today()}
     ui.sel=null;save();renderEdit();
   },
