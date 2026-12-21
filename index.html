@@ -310,24 +310,35 @@ span.mem:hover{background:transparent}
 .cloud-h{flex-basis:100%;text-align:center;color:var(--muted);font-family:var(--font-display);font-size:.9em;margin-bottom:8px}
 .fly-layer{position:fixed;inset:0;pointer-events:none;z-index:30}
 .fly{position:absolute;left:0;top:0;font-weight:700;line-height:1.35;white-space:nowrap;color:var(--ink);will-change:transform;text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
-.pick{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:20px}
-.pick-card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,40px);width:min(760px,100%);display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.18)}
-.pick-name{font-family:var(--font-display);font-weight:700;font-size:clamp(56px,10vw,140px);line-height:1.05;color:var(--accent);margin:0;min-height:1.1em;overflow-wrap:anywhere}
+.pick{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:16px;overflow:auto}
+.pick-card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,32px);width:min(760px,100%);display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.pick-card.wide{width:min(1080px,100%)}
+.pick-card .seg{width:min(420px,100%)}
+.pick-body{display:flex;flex-direction:column;gap:18px 36px;align-items:center;justify-content:center;width:100%}
+.pick-col{display:flex;flex-direction:column;gap:16px;align-items:center;width:100%;min-width:0}
+.pick-name{font-family:var(--font-display);font-weight:700;font-size:clamp(56px,10vw,140px);line-height:1.05;color:var(--accent);margin:0;min-height:1.05em;overflow-wrap:anywhere}
 .pick-name.spinning{color:var(--muted)}
 .pick-detail{margin:0;font-size:clamp(17px,2vw,26px);color:var(--muted);font-weight:700;min-height:1.3em}
-.pick-card .seg{width:min(360px,100%)}
-.wheel{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:16px;overflow:auto}
-.wheel-card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:clamp(14px,2vw,28px);width:min(1000px,100%);display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:center;align-items:center;box-shadow:0 20px 60px rgba(0,0,0,.18)}
-.wheel-main{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1 1 320px;min-width:0}
-.wheel-box{position:relative;width:min(70vh,100%,560px);aspect-ratio:1}
-.wheel-box canvas{width:100%;height:100%;display:block}
-.wheel-ptr{position:absolute;left:50%;top:-4px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid var(--ink);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.wheel-name{font-family:var(--font-display);font-weight:700;font-size:clamp(32px,5vw,64px);line-height:1.1;color:var(--accent);margin:0;min-height:1.1em;text-align:center;overflow-wrap:anywhere}
-.wheel-side{flex:0 1 230px;display:flex;flex-direction:column;gap:8px;min-width:170px;max-height:60vh;overflow:auto}
-.wheel-side h3{font-size:14px;color:var(--muted);margin:0}
-.wheel-done{display:flex;flex-direction:column;gap:2px}
-.wheel-done button{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;text-align:left;padding:3px 6px;border-radius:6px;cursor:pointer;text-decoration:line-through}
-.wheel-done button:hover{background:var(--surface-2);color:var(--ink);text-decoration:none}
+.wide .pick-name{font-size:clamp(36px,5.4vw,76px)}
+.wheel-box{position:relative;flex:none;width:min(100%,max(240px,calc(100vh - 430px)));margin-top:22px}
+.wheel-box canvas{width:100%;aspect-ratio:1;display:block}
+.wheel-ptr{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:25px solid var(--accent)}
+@media (min-width:800px){.wide .pick-body{flex-direction:row}.wide .wheel-box{width:min(56%,600px,max(240px,calc(100vh - 190px)))}.wide .pick-col{flex:1 1 0;width:auto}}
+.pick-side{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%}
+.pick-count{margin:0;font-size:15px;font-weight:700;color:var(--muted)}
+.pick-done{display:flex;flex-wrap:wrap;gap:2px 4px;justify-content:center;max-height:24vh;overflow:auto}
+.pick-done button{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:3px 6px;border-radius:6px;cursor:pointer;text-decoration:line-through}
+.pick-done button:hover{background:var(--surface-2);color:var(--ink);text-decoration:none}
+.order{width:100%;display:flex;flex-direction:column;gap:14px;align-items:center}
+.order h3{font-family:var(--font-display);font-size:clamp(26px,3vw,40px);line-height:1.1;margin:0}
+.order ol{list-style:none;margin:0;padding:0;width:100%;columns:3 150px;column-gap:20px;text-align:left}
+.order li{break-inside:avoid}
+.order li button{display:flex;gap:.5em;align-items:baseline;width:100%;background:none;border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:700;font-size:clamp(17px,min(2vw,3.2vh),28px);line-height:1.35;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.order li button:hover{background:var(--surface-2)}
+.order li b{flex:none;min-width:1.6em;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.order li.gone button{color:var(--muted);text-decoration:line-through}
+.order li.gone b{color:var(--muted)}
+.order li small{font-size:.65em;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.land,.timer-face.done{animation:none}}
 </style>
 </head>
@@ -413,8 +424,7 @@ span.mem:hover{background:transparent}
     <button class="timer-face" id="timer-face" data-act="timer-panel" hidden aria-label="Timer">5:00</button>
     <div class="present-ctrl">
       <button class="btn shuffle" data-act="present-shuffle" id="shuffle-btn">Shuffle!</button>
-      <button class="btn tool" data-act="pick-open">Pick a student or group</button>
-      <button class="btn tool" data-act="wheel-open">Wheel</button>
+      <button class="btn tool" data-act="pick-open">Pick a student</button>
       <button class="btn tool" data-act="timer-panel">Timer</button>
       <div class="small-ctrl">
         <button class="btn ghost small" data-act="opts-toggle" id="opts-btn" aria-expanded="false" aria-controls="opts-panel">⚙ Options</button>
@@ -449,36 +459,42 @@ span.mem:hover{background:transparent}
   </div>
   <div class="present-grid" id="present-grid"></div>
   <div class="pick" id="pick" hidden>
-    <div class="pick-card" role="dialog" aria-label="Pick a student">
-      <div class="seg" role="radiogroup" aria-label="Pick from">
-        <button role="radio" data-act="pick-mode" data-v="student" id="pm-student">A student</button>
-        <button role="radio" data-act="pick-mode" data-v="group" id="pm-group">A group</button>
+    <div class="pick-card" id="pick-card" role="dialog" aria-label="Pick a student">
+      <div class="seg" id="pick-seg" role="radiogroup" aria-label="Pick from">
+        <button role="radio" data-act="pick-mode" data-v="student" id="pm-student">Student</button>
+        <button role="radio" data-act="pick-mode" data-v="group" id="pm-group">Group</button>
+        <button role="radio" data-act="pick-mode" data-v="wheel" id="pm-wheel">Wheel</button>
       </div>
-      <p class="pick-name" id="pick-name" aria-live="polite"></p>
-      <p class="pick-detail" id="pick-detail"></p>
-      <div class="row" style="justify-content:center">
-        <button class="btn primary big" data-act="pick-run" id="pick-run">Pick again</button>
-        <button class="btn big" data-act="pick-close">Close</button>
-      </div>
-      <label class="check" id="pick-norep-wrap"><input type="checkbox" id="pick-norep"> Don’t pick anyone twice until everyone has had a turn today</label>
-      <button class="btn ghost small" data-act="pick-reset" id="pick-reset">Start the turns over</button>
-    </div>
-  </div>
-  <div class="wheel" id="wheel" hidden>
-    <div class="wheel-card" role="dialog" aria-label="Wheel of names">
-      <div class="wheel-main">
-        <div class="wheel-box"><canvas id="wheel-cv" width="1000" height="1000"></canvas><div class="wheel-ptr"></div></div>
-        <p class="wheel-name" id="wheel-name" aria-live="polite"></p>
-        <div class="row" style="justify-content:center">
-          <button class="btn primary big" data-act="wheel-spin" id="wheel-spin">Spin!</button>
-          <button class="btn big" data-act="wheel-close">Close</button>
+      <div class="pick-body" id="pick-body">
+        <div class="wheel-box" id="wheel-box"><canvas id="wheel-cv" width="1000" height="1000" aria-hidden="true"></canvas><div class="wheel-ptr"></div></div>
+        <div class="pick-col">
+          <p class="pick-name" id="pick-name" aria-live="polite"></p>
+          <p class="pick-detail" id="pick-detail"></p>
+          <div class="row" style="justify-content:center">
+            <button class="btn primary big" data-act="pick-run" id="pick-run">Pick!</button>
+            <button class="btn big" data-act="pick-close">Close</button>
+          </div>
+          <div class="pick-side" id="pick-side">
+            <label class="check"><input type="checkbox" id="pick-norep"> Skip anyone who has had a turn</label>
+            <p class="pick-count" id="pick-count"></p>
+            <div class="pick-done" id="pick-done"></div>
+            <div class="row" style="justify-content:center">
+              <button class="btn ghost small" data-act="order-open" id="order-open"></button>
+              <button class="btn ghost small" data-act="pick-reset" id="pick-reset"></button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="wheel-side">
-        <label class="check"><input type="checkbox" id="wheel-rm"> Take each person off the wheel after their turn</label>
-        <h3 id="wheel-count"></h3>
-        <div class="wheel-done" id="wheel-done"></div>
-        <button class="btn ghost small" data-act="wheel-reset" id="wheel-reset">Start over</button>
+      <div class="order" id="order" hidden>
+        <h3>Our order</h3>
+        <ol id="order-list"></ol>
+        <p class="note">Tap a name once they’ve had their turn. Tap again to undo.</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" data-act="order-back" id="order-back">Back</button>
+          <button class="btn" data-act="order-copy">Copy</button>
+          <button class="btn ghost small" data-act="order-shuffle" id="order-shuffle"></button>
+        </div>
+        <div id="order-fallback"></div>
       </div>
     </div>
   </div>
@@ -563,7 +579,7 @@ const STYLES={tumble:'Tumble',slot:'Slot machine',deal:'Card deal',rain:'Name ra
 const DEFAULT_LISTS=[];
 
 const defaultSettings=()=>({mode:'size',size:3,count:8,leftover:'smaller',titleStyle:'boards',titleList:'',avoidRepeats:true,balance:false,marker:false,calc:false,roles:false,roleList:'Scribe, Reporter, Timekeeper, Materials'});
-function newClass(name){return {id:uid(),name:name||'My class',students:[],rules:[],custom:[],settings:defaultSettings(),rounds:[],sources:null}}
+function newClass(name){return {id:uid(),name:name||'My class',students:[],rules:[],custom:[],settings:defaultSettings(),rounds:[],sources:null,turns:[]}}
 /* adds any built-in class lists (none right now), reusing a class that already has that name */
 function seed(s){
   s.classes=s.classes.filter(k=>!k.sample);
@@ -594,7 +610,11 @@ function normalize(s){
   s.seed=Math.max(s.seed||0,3);
   s.titleSets=Array.isArray(s.titleSets)?s.titleSets:[];s.hideRules=!!s.hideRules;s.open=s.open&&typeof s.open==='object'?s.open:{};if(s.welcomed===undefined)s.welcomed=s.classes.some(c=>c.rounds.length>0);delete s.showQuotes;s.roleSets=Array.isArray(s.roleSets)?s.roleSets:[];
   s.showQuotesClass=s.showQuotesClass!==false;s.showTools=s.showTools!==false;delete s.quoteFacts;
-  s.skin=s.skin||'auto';if(s.anim==='off'){s.anim='full';s.animStyle='none'}s.anim=s.anim==='quick'?'quick':'full';s.animStyle=s.animStyle||'tumble';s.pickNoRepeat=s.pickNoRepeat!==false;s.wheelRemove=s.wheelRemove!==false;
+  s.skin=s.skin||'auto';if(s.anim==='off'){s.anim='full';s.animStyle='none'}s.anim=s.anim==='quick'?'quick':'full';s.animStyle=s.animStyle||'tumble';s.pickNoRepeat=s.pickNoRepeat!==false;delete s.wheelRemove;s.pickMode=['student','group','wheel'].includes(s.pickMode)?s.pickMode:'student';
+  /* whose turn has gone: one list per class, shared by the picker, the wheel and the order. It lasts until Start over. */
+  s.classes.forEach(c=>{
+    if(!Array.isArray(c.turns)){const old=[c.picked,c.wheel].filter(x=>x&&x.day===today()&&Array.isArray(x.ids));c.turns=[...new Set(old.flatMap(x=>x.ids))]}
+    delete c.picked;delete c.wheel;if(!Array.isArray(c.order))delete c.order});
   return s;
 }
 function load(){
@@ -611,7 +631,7 @@ function showSaveWarn(){const w=document.getElementById('save-warn'),p=document.
 
 let store=normalize(load());save();
 const ui={editRoster:false,editSources:false,classMode:'view',confirmDel:false,draft:{type:'apart',ids:[],who:''},sel:null,dealing:false,
-  histStudent:'',openRounds:new Set(),lsMode:null,lsDel:null,confirmRound:null,pickMode:'student',picking:false};
+  histStudent:'',openRounds:new Set(),lsMode:null,lsDel:null,confirmRound:null,pickAsk:''};
 const cls=()=>store.classes.find(c=>c.id===store.currentId);
 const byId=id=>store.classes.find(c=>c.id===id);
 const cur=c=>c.cleared?null:(c.rounds[0]||null);
@@ -1251,7 +1271,7 @@ function openPresent(){
 }
 function closePresent(){
   closeOpts();
-  $('#fly-layer').innerHTML='';ui.dealing=false;$('#shuffle-btn').disabled=false;$('#pick').hidden=true;
+  $('#fly-layer').innerHTML='';ui.dealing=false;$('#shuffle-btn').disabled=false;pickStop();$('#pick').hidden=true;
   $('#present').hidden=true;letSleep();$('#mobile-go').hidden=false;document.body.style.overflow='';
   try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
   renderResults();renderHistory();
@@ -1275,104 +1295,123 @@ function timerTick(){
 function timerStart(){if(T.done||T.remaining<=0){T.remaining=T.total;T.done=false}T.endAt=Date.now()+T.remaining;T.running=true;clearInterval(T.iv);T.iv=setInterval(timerTick,200);T.shown=true;renderTimer()}
 function timerPause(){T.remaining=Math.max(0,T.endAt-Date.now());T.running=false;clearInterval(T.iv);renderTimer()}
 
-/* ---------- pick a student ---------- */
-function renderPickMode(){
-  const groups=liveGroups(cls());
-  if(!groups||!groups.length)ui.pickMode='student';
-  $('#pm-student').setAttribute('aria-checked',String(ui.pickMode==='student'));
-  $('#pm-group').setAttribute('aria-checked',String(ui.pickMode==='group'));
-  $('#pm-group').disabled=!groups||!groups.length;
-  $('#pick-norep').checked=store.pickNoRepeat;
-  $('#pick-norep-wrap').hidden=ui.pickMode!=='student';$('#pick-reset').hidden=ui.pickMode!=='student'||!store.pickNoRepeat;
-  $('#pick-run').textContent=ui.pickedOnce?'Pick again':'Pick!';
+/* ---------- pick a student, a group, or spin the wheel ---------- */
+/* P.run changes whenever a pick is started or stopped, so an animation left over from an earlier one does nothing.
+   P.list holds the wheel's names still while it spins, and for a moment after so the class can see where it landed. */
+const P={busy:false,run:0,rot:0,list:null,hold:0,once:false,order:false,ask:0};
+const goneIn=c=>studentsOf(c).filter(s=>c.turns.includes(s.id)).sort((a,b)=>c.turns.indexOf(a.id)-c.turns.indexOf(b.id));
+const toGo=c=>hereOf(c).filter(s=>!c.turns.includes(s.id));
+const pickPoolNow=c=>store.pickNoRepeat?toGo(c):hereOf(c);
+function pickModeNow(){const g=liveGroups(cls());return store.pickMode==='group'&&!(g&&g.some(x=>x.ids.length))?'student':store.pickMode}
+function pickStop(){P.run++;P.busy=false;clearTimeout(P.hold);P.list=null}
+function pickSettle(){clearTimeout(P.hold);if(P.list){P.list=null;P.rot=0;drawWheel()}}
+function pickPrompt(){
+  P.once=false;const n=$('#pick-name'),wheel=pickModeNow()==='wheel';
+  n.setAttribute('aria-live','polite');n.textContent=wheel?'':'?';n.classList.remove('land');n.classList.toggle('spinning',!wheel);$('#pick-detail').textContent='';
 }
-function showPickPrompt(){
-  ui.pickedOnce=false;const n=$('#pick-name');n.textContent='?';n.classList.remove('land');n.classList.add('spinning');
-  $('#pick-detail').textContent=$('#pm-group').disabled?'Make groups first to pick a group. Press Pick! to pick a student.':'Choose a student or a group, then press Pick!';
-  $('#pick-run').textContent='Pick!';
+/* some buttons undo a lot of turns, so they ask for a second tap */
+function askTwice(what){
+  clearTimeout(P.ask);if(ui.pickAsk===what){ui.pickAsk='';return true}
+  ui.pickAsk=what;P.ask=setTimeout(()=>{ui.pickAsk='';renderPick()},4000);renderPick();return false;
+}
+function renderPick(){
+  const c=cls(),mode=pickModeNow(),groups=liveGroups(c),wheel=mode==='wheel';
+  ['student','group','wheel'].forEach(m=>$('#pm-'+m).setAttribute('aria-checked',String(m===mode)));
+  const pmg=$('#pm-group');pmg.disabled=!groups||!groups.some(g=>g.ids.length);pmg.title=pmg.disabled?'Make groups first':'';
+  $('#pick-card').classList.toggle('wide',wheel||P.order);
+  $('#pick-seg').hidden=$('#pick-body').hidden=P.order;$('#order').hidden=!P.order;
+  $('#wheel-box').hidden=!wheel;$('#pick-side').hidden=mode==='group';$('#pick-detail').hidden=wheel;
+  const gone=goneIn(c),n=toGo(c).length,away=studentsOf(c).filter(s=>s.absent&&!c.turns.includes(s.id)).length;
+  $('#pick-norep').checked=store.pickNoRepeat;
+  $('#pick-count').hidden=!store.pickNoRepeat&&!gone.length;
+  $('#pick-count').textContent=(hereOf(c).length?n?`${n} still to go`:'Everyone here has had a turn':'Nobody is marked here')+(away?` · ${away} away`:'');
+  $('#pick-done').hidden=!wheel||!gone.length;
+  $('#pick-done').innerHTML=gone.map(s=>`<button data-act="turn-toggle" data-id="${esc(s.id)}" title="Put back">${esc(s.name)}</button>`).join('');
+  $('#pick-reset').hidden=!gone.length;$('#pick-reset').textContent=ui.pickAsk==='reset'?'Tap again to start over':'Start over';
+  $('#order-open').hidden=!c.order&&!n;$('#order-open').textContent=c.order?'Show the order':'Make an order';
+  $('#pick-run').textContent=wheel?'Spin!':P.once?'Pick again':'Pick!';
+  $('#pick-run').disabled=mode!=='group'&&!P.busy&&!pickPoolNow(c).length;
+  if(wheel&&!P.order)drawWheel();
+  if(P.order)renderOrder();
+}
+function pickLand(name,detail){
+  const el=$('#pick-name');el.setAttribute('aria-live','polite');el.classList.remove('spinning','land');el.textContent=name;void el.offsetWidth;el.classList.add('land');
+  $('#pick-detail').textContent=detail;blip(760,.15,.07);P.busy=false;P.once=true;renderPick();
 }
 function pickRun(){
-  if(ui.picking)return;
-  const c=cls();let pool,final,detail='';
-  if(ui.pickMode==='group'){
-    const groups=(liveGroups(c)||[]).filter(g=>g.ids.length);if(!groups.length)return;
-    const g=pickOne(groups);pool=groups.map(g=>g.title);final=g.title;detail=g.ids.map(nameOf).join(' · ');
+  if(P.busy||P.order)return;pickSettle();
+  const c=cls(),mode=pickModeNow();
+  if(mode==='wheel'){wheelSpin();return}
+  let pool,final,detail='',id=null;
+  if(mode==='group'){
+    const groups=liveGroups(c).filter(g=>g.ids.length),g=pickOne(groups);pool=groups.map(g=>g.title);final=g.title;detail=g.ids.map(nameOf).join(' · ');
   }else{
-    const here=hereOf(c);if(!here.length){$('#pick-name').textContent='';$('#pick-detail').textContent='Nobody is marked here.';return}
-    if(!c.picked||c.picked.day!==today())c.picked={day:today(),ids:[]};
-    let avail=store.pickNoRepeat?here.filter(s=>!c.picked.ids.includes(s.id)):here;let note='';
-    if(!avail.length){c.picked.ids=[];avail=here;note='Everyone has had a turn, so the turns start over. '}
-    const s=pickOne(avail);c.picked.ids.push(s.id);save();
-    pool=here.map(s=>s.name);final=s.name;
-    const left=here.filter(x=>!c.picked.ids.includes(x.id)).length;
-    detail=note+(store.pickNoRepeat?`${left} still to pick today`:'');
+    const avail=pickPoolNow(c);if(!avail.length)return;
+    const s=pickOne(avail);id=s.id;final=s.name;pool=hereOf(c).map(s=>s.name);
   }
-  const nameEl=$('#pick-name'),detEl=$('#pick-detail');
-  ui.pickedOnce=true;$('#pick-run').textContent='Pick again';nameEl.classList.remove('spinning');
+  const land=()=>{takeTurn(id);pickLand(final,detail)};
   const dur=(reduced||store.animStyle==='none')?0:store.anim==='quick'?650:1500;
-  detEl.textContent='';nameEl.classList.remove('land');
-  if(!dur){nameEl.textContent=final;detEl.textContent=detail;return}
+  if(!dur){land();return}
   /* names flicker past while it spins: keep screen readers quiet until the final name lands */
-  ui.picking=true;$('#pick-run').disabled=true;nameEl.classList.add('spinning');nameEl.setAttribute('aria-live','off');
-  const start=performance.now();let d=40;
+  const nameEl=$('#pick-name'),run=++P.run,start=performance.now();let d=40;
+  P.busy=true;$('#pick-detail').textContent='';nameEl.classList.remove('land');nameEl.classList.add('spinning');nameEl.setAttribute('aria-live','off');
   const step=()=>{
-    if(performance.now()-start>=dur){nameEl.setAttribute('aria-live','polite');nameEl.textContent=final;nameEl.classList.remove('spinning');void nameEl.offsetWidth;nameEl.classList.add('land');detEl.textContent=detail;ui.picking=false;$('#pick-run').disabled=false;blip(760,.15,.07);return}
+    if(run!==P.run)return;if(performance.now()-start>=dur){land();return}
     nameEl.textContent=pickOne(pool);blip(rnd(250,350),.03,.03);d*=1.1;setTimeout(step,d);
   };step();
 }
-
-/* ---------- wheel of names ---------- */
-const W={rot:0,spinning:false};
-function wheelState(c){if(!c.wheel||c.wheel.day!==today())c.wheel={day:today(),ids:[]};return c.wheel}
-function wheelNames(c){const done=wheelState(c).ids;return hereOf(c).filter(s=>!done.includes(s.id))}
+function takeTurn(id){const c=cls();if(id&&store.pickNoRepeat&&!c.turns.includes(id)){c.turns.push(id);save()}}
 function drawWheel(){
-  const cv=$('#wheel-cv'),g=cv.getContext('2d'),S=cv.width,R=S/2-6,list=wheelNames(cls()),n=list.length;
+  const cv=$('#wheel-cv'),g=cv.getContext('2d'),S=cv.width,R=S/2-6,list=P.list||pickPoolNow(cls()),n=list.length;
   const cs=getComputedStyle(document.documentElement),col=v=>cs.getPropertyValue(v).trim();
   g.clearRect(0,0,S,S);g.save();g.translate(S/2,S/2);
   if(!n){g.fillStyle=col('--surface-2');g.beginPath();g.arc(0,0,R,0,7);g.fill();g.restore();return}
   const a=Math.PI*2/n,fs=Math.max(18,Math.min(56,R*Math.sin(Math.min(a/2,1.2))*1.1,R*.28));
   g.font=`700 ${fs}px ${cs.getPropertyValue('--font-body')||'sans-serif'}`;g.textBaseline='middle';
   for(let i=0;i<n;i++){
-    const a0=W.rot+i*a-Math.PI/2;
+    const a0=P.rot+i*a-Math.PI/2;
     g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a0,a0+a);g.closePath();
     g.fillStyle=n>1&&i%2?col('--accent-soft'):col('--surface-2');if(n>1&&i===n-1&&i%2===0)g.fillStyle=col('--line');g.fill();
     g.strokeStyle=col('--line');g.lineWidth=2;g.stroke();
     g.save();g.rotate(a0+a/2);g.fillStyle=col('--ink');g.textAlign='right';
-    let t=list[i].name;const max=R*.82;while(t.length>1&&g.measureText(t).width>max)t=t.slice(0,-2)+'…';
+    let t=list[i].name;const max=R*.82;while(t.length>2&&g.measureText(t).width>max)t=t.slice(0,-2)+'…';
     g.fillText(t,R-14,0);g.restore();
   }
   g.beginPath();g.arc(0,0,R*.06,0,7);g.fillStyle=col('--accent');g.fill();
   g.beginPath();g.arc(0,0,R,0,7);g.strokeStyle=col('--ink');g.lineWidth=5;g.stroke();
   g.restore();
 }
-function renderWheel(){
-  const c=cls(),n=wheelNames(c).length,done=wheelState(c).ids;
-  $('#wheel-rm').checked=store.wheelRemove;
-  $('#wheel-count').textContent=n?`${n} still to go`:'Everyone has had a turn';
-  $('#wheel-done').innerHTML=done.map(id=>`<button data-act="wheel-back" data-id="${id}" title="Put back on the wheel">${esc(nameOf(id))}</button>`).join('');
-  $('#wheel-reset').hidden=!done.length;$('#wheel-spin').disabled=W.spinning||!n;
-  drawWheel();
-}
 function wheelSpin(){
-  if(W.spinning)return;const c=cls(),list=wheelNames(c),n=list.length;if(!n)return;
-  const a=Math.PI*2/n,i=Math.random()*n|0,jit=(Math.random()-.5)*a*.7,winner=list[i];
-  const cur=W.rot,t=-(i+.5)*a+jit,dur=(reduced||store.animStyle==='none')?0:store.anim==='quick'?2200:4500;
-  const delta=((t-cur)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+(dur?Math.PI*2*(dur>3000?6:4):0);
-  const nameEl=$('#wheel-name');nameEl.textContent='';nameEl.classList.remove('land');
-  const finish=()=>{
-    W.rot=(cur+delta)%(Math.PI*2);
-    nameEl.textContent=winner.name;void nameEl.offsetWidth;nameEl.classList.add('land');blip(760,.15,.07);
-    const after=()=>{W.spinning=false;if(store.wheelRemove){wheelState(c).ids.push(winner.id);save();W.rot=0}const nm=nameEl.textContent;renderWheel();nameEl.textContent=nm};
-    if(store.wheelRemove&&dur)setTimeout(after,1300);else after();
+  const list=pickPoolNow(cls()),n=list.length;if(!n)return;
+  const T2=Math.PI*2,a=T2/n,i=Math.random()*n|0,winner=list[i],from=P.rot,run=++P.run;
+  const dur=(reduced||store.animStyle==='none')?0:store.anim==='quick'?2200:4500;
+  const stop=-(i+.5)*a+(Math.random()-.5)*a*.7,turn=((stop-from)%T2+T2)%T2+(dur?T2*(dur>3000?6:4):0);
+  P.list=list;P.busy=true;$('#pick-name').textContent='';
+  const land=()=>{
+    P.rot=(from+turn)%T2;takeTurn(winner.id);pickLand(winner.name,'');
+    if(!store.pickNoRepeat)P.list=null;else P.hold=setTimeout(pickSettle,1600);
   };
-  W.spinning=true;$('#wheel-spin').disabled=true;
-  if(!dur){W.rot=cur+delta;drawWheel();finish();return}
-  const t0=performance.now();let last=Math.floor(cur/a);
+  if(!dur){land();return}
+  const t0=performance.now();let last=Math.floor(from/a);
   const step=now=>{
-    const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);W.rot=cur+delta*e;
-    const k=Math.floor(W.rot/a);if(k!==last){last=k;blip(300,.03,.03)}
-    drawWheel();if(p<1)requestAnimationFrame(step);else finish();
+    if(run!==P.run)return;
+    const p=Math.min(1,Math.max(0,(now-t0)/dur));P.rot=from+turn*(1-Math.pow(1-p,3));
+    const k=Math.floor(P.rot/a);if(k!==last){last=k;blip(300,.03,.03)}
+    drawWheel();if(p<1)requestAnimationFrame(step);else land();
   };requestAnimationFrame(step);
+}
+/* the whole class in a random order. Anyone who turns up later (back from an absence, or new) joins the end. */
+function orderNow(c){
+  const all=studentsOf(c),list=c.order.map(id=>all.find(s=>s.id===id)).filter(Boolean);
+  return list.concat(toGo(c).filter(s=>!c.order.includes(s.id)));
+}
+function shuffleOrder(){const c=cls(),old=c.order?orderNow(c).filter(s=>c.turns.includes(s.id)):[],kept=old.map(s=>s.id);
+  const rest=c.order?orderNow(c).filter(s=>!c.turns.includes(s.id)):toGo(c);c.order=kept.concat(shuffle(rest.map(s=>s.id)));save()}
+function renderOrder(){
+  const c=cls();if(!c.order){P.order=false;renderPick();return}
+  $('#order-list').innerHTML=orderNow(c).map((s,i)=>{const g=c.turns.includes(s.id);
+    return `<li class="${g?'gone':''}"><button data-act="turn-toggle" data-id="${esc(s.id)}" aria-pressed="${g}"><b>${i+1}</b><span>${esc(s.name)}${s.absent&&!g?' <small>away</small>':''}</span></button></li>`}).join('');
+  $('#order-shuffle').textContent=ui.pickAsk==='order'?'Tap again to change the order':'Shuffle again';
 }
 
 /* ---------- actions ---------- */
@@ -1440,7 +1479,7 @@ function scopeList(scope){
 }
 function copyText(text,btn){
   const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};
-  const target=btn.dataset.act==='backup-copy'?$('#backup-fallback'):$('#copy-fallback');
+  const target=$({'backup-copy':'#backup-fallback','order-copy':'#order-fallback'}[btn.dataset.act]||'#copy-fallback');
   const fallback=()=>{target.innerHTML=`<p class="note">Copying was blocked here. Select the text below and copy it.</p><textarea rows="6" readonly>${esc(text)}</textarea>`;const t=target.querySelector('textarea');t.focus();t.select()};
   try{navigator.clipboard.writeText(text).then(done,fallback)}catch(e){fallback()}
 }
@@ -1511,16 +1550,16 @@ const acts={
   'timer-go'(){audioOn();T.running?timerPause():timerStart()},
   'timer-reset'(){clearInterval(T.iv);T.running=false;T.done=false;T.remaining=T.total;renderTimer()},
   'timer-hide'(){timerPause();T.done=false;T.shown=false;$('#timer-panel').hidden=true;renderTimer();if(!ui.dealing)fitPresent()},
-  'pick-open'(){audioOn();$('#pick').hidden=false;ui.pickedOnce=false;renderPickMode();showPickPrompt();$('#pick-run').focus()},
-  'pick-close'(){$('#pick').hidden=true},
-  'wheel-open'(){audioOn();W.rot=0;$('#wheel-name').textContent='';$('#wheel-name').classList.remove('land');$('#wheel').hidden=false;renderWheel();$('#wheel-spin').focus()},
-  'wheel-close'(){if(!W.spinning)$('#wheel').hidden=true},
-  'wheel-spin'(){audioOn();wheelSpin()},
-  'wheel-back'(b){if(W.spinning)return;const w=wheelState(cls());w.ids=w.ids.filter(x=>x!==b.dataset.id);save();renderWheel()},
-  'wheel-reset'(){if(W.spinning)return;wheelState(cls()).ids=[];save();$('#wheel-name').textContent='';renderWheel()},
+  'pick-open'(){audioOn();pickStop();P.rot=0;P.order=false;ui.pickAsk='';$('#pick').hidden=false;pickPrompt();renderPick();$('#pick-run').focus()},
+  'pick-close'(){pickStop();$('#pick').hidden=true},
   'pick-run'(){audioOn();pickRun()},
-  'pick-mode'(b){if(b.disabled||ui.picking)return;ui.pickMode=b.dataset.v;ui.pickedOnce=false;renderPickMode();showPickPrompt()},
-  'pick-reset'(){const c=cls();c.picked={day:today(),ids:[]};save();$('#pick-detail').textContent=`Turns start over. ${hereOf(c).length} to pick.`},
+  'pick-mode'(b){if(b.disabled||P.busy)return;pickSettle();store.pickMode=b.dataset.v;save();P.rot=0;pickPrompt();renderPick();$('#pick-run').focus()},
+  'pick-reset'(){if(P.busy)return;const c=cls();if(toGo(c).length&&!askTwice('reset'))return;ui.pickAsk='';pickSettle();c.turns=[];delete c.order;save();P.rot=0;pickPrompt();renderPick();$('#pick-run').focus()},
+  'turn-toggle'(b){if(P.busy)return;const c=cls(),id=b.dataset.id,i=c.turns.indexOf(id);pickSettle();if(i>=0)c.turns.splice(i,1);else c.turns.push(id);save();P.rot=0;renderPick();const again=P.order&&[...document.querySelectorAll('#order-list button')].find(x=>x.dataset.id===id);if(again)again.focus({preventScroll:true})},
+  'order-open'(){if(P.busy)return;pickSettle();if(!cls().order)shuffleOrder();P.order=true;ui.pickAsk='';$('#order-fallback').innerHTML='';renderPick();$('#order-back').focus()},
+  'order-back'(){P.order=false;ui.pickAsk='';pickPrompt();renderPick();$('#pick-run').focus()},
+  'order-shuffle'(){if(!askTwice('order'))return;shuffleOrder();renderPick()},
+  'order-copy'(b){copyText(orderNow(cls()).map((s,i)=>`${i+1}. ${s.name}`).join('\n'),b)},
   'copy'(b){if(!cur(cls()))doGenerate();copyText(groupsText(),b)},
   'toggle-absent'(b){const s=studentsOf(cls()).find(s=>s.id===b.dataset.id);if(!s)return;s.absent=!s.absent;store.absentDay=today();save();renderStudents();renderSettings()},
   'gender-mark'(){ui.markGender=!ui.markGender;renderStudents();renderSettings();if(ui.markGender){const el=$('#students');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'})}},
@@ -1636,8 +1675,7 @@ document.addEventListener('change',e=>{
   if(t.id==='marker'||t.id==='calc'){c.settings[t.id]=t.checked;fixAllTokens(c);save();renderMorePill();renderResults();if(!$('#present').hidden&&!ui.dealing)renderPresent();return}
   if(t.id==='num'){renderSettings();return}
   if(t.id==='hist-student'){ui.histStudent=t.value;renderHistory();const s=$('#hist-student');if(s)s.focus();return}
-  if(t.id==='wheel-rm'){store.wheelRemove=t.checked;save();return}
-  if(t.id==='pick-norep'){store.pickNoRepeat=t.checked;save();renderPickMode();return}
+  if(t.id==='pick-norep'){if(P.busy){t.checked=store.pickNoRepeat;return}pickSettle();P.rot=0;store.pickNoRepeat=t.checked;save();renderPick();return}
   if(t.classList.contains('csize')){const g=c.custom.find(g=>g.id===t.dataset.cid);const v=parseInt(t.value,10);g.size=v>0?Math.min(60,v):null;save();renderSettings();return}
 });
 document.addEventListener('input',e=>{
@@ -1653,11 +1691,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('#present').hidden){
     /* Each press closes only the top thing; Class view itself closes once nothing else is open. */
     if(!$('#opts-panel').hidden){closeOpts();return}
-    if(!$('#wheel').hidden){if(!W.spinning)$('#wheel').hidden=true;return}
-    if(!$('#pick').hidden){$('#pick').hidden=true;return}
+    if(!$('#pick').hidden){if(P.order)acts['order-back']();else acts['pick-close']();return}
     if(!$('#timer-panel').hidden){$('#timer-panel').hidden=true;if(!ui.dealing)fitPresent();return}
     if(ui.edit){acts['edit-toggle']();return}
     closePresent();return}
+  /* space picks or spins again, even when nothing has the focus */
+  if(e.key===' '&&!e.repeat&&!$('#pick').hidden&&!P.order&&!e.target.closest('button,input,select,textarea,a')){e.preventDefault();acts['pick-run']();return}
   if(e.key==='Enter'&&e.target.id==='classname')acts['class-ok']();
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ls-name'))acts['ls-ok'](e.target);
 });
@@ -1709,7 +1748,7 @@ window.addEventListener('storage',e=>{
   useStore(s);ui.edit=false;
   renderAll();renderWelcome();
   Object.keys(keep).forEach(id=>{const el=document.getElementById(id);if(el)el.value=keep[id]});
-  if(!$('#present').hidden&&!ui.dealing){renderPresentCtrls();renderPresent()}
+  if(!$('#present').hidden&&!ui.dealing){renderPresentCtrls();renderPresent();if(!$('#pick').hidden){pickStop();pickPrompt();renderPick()}}
 });
 
 checkDay();applySkin();applyDisplay();applyFolds();renderWelcome();showQuote(false);loadTools();

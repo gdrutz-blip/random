@@ -14,7 +14,7 @@ Glen Drutz ("Mr. Drutz") is a grade 8 teacher. He presents from a laptop trackpa
 - Keep apart can also keep one student away from several others (a rule with `who`); they can still be with each other.
 - Names in rules and set groups are added with a type-ahead box (Enter adds the best match; commas or a paste add several; Enter on an empty rule box adds the rule).
 - Students: absences clear each day, multiple and combined classes, backup as a file (Download / Open) or as text (Copy / Restore). Open tabs stay in sync through the `storage` event.
-- Class view (projector): six shuffle animations plus Surprise me and None, Quick/Normal speed, ⚙ Options (Edit groups, Clear groups, animation, speed, sound), timer, Pick a student or group, Wheel (spinner for working through the whole class; people come off the wheel after their turn), quotes, six themes. Class view keeps the screen awake (Wake Lock); Escape closes one panel at a time, then Class view.
+- Class view (projector): six shuffle animations plus Surprise me and None, Quick/Normal speed, ⚙ Options (Edit groups, Clear groups, animation, speed, sound), timer, Pick a student (one window with Student, Group and Wheel; one shared list of who has had a turn, `c.turns`, that lasts across days until Start over; Make an order lists the whole class in random order; space bar picks/spins again), quotes, six themes. Class view keeps the screen awake (Wake Lock); Escape closes one panel at a time, then Class view.
 
 ## Preferences
 - Fewer on-screen items by default; extras should be quiet and easy to ignore.
