@@ -725,7 +725,13 @@ function generate(c,history){
   const balBad=m=>{let b=0,g=0;m.forEach(id=>{if(genOf[id]==='b')b++;else if(genOf[id]==='g')g++});return (b===1?1:0)+(g===1?1:0)};
   const recent=new Map();
   if(c.settings.avoidRepeats)history.forEach((round,ri)=>{const w=3-ri;round.forEach(ids=>{for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const k=pairKey(ids[i],ids[j]);recent.set(k,(recent.get(k)||0)+w)}})});
-  const units=[...clusters.values()].map(ids=>{const pins=ids.map(id=>pinOf[id]).filter(v=>v!==undefined);return {ids,pin:pins.length?pins[0]:null}});
+  /* a set group with a size keeps exactly its own students: a keep-together partner of one of them is not pulled in (the rule warning shows instead) */
+  const units=[];[...clusters.values()].forEach(ids=>{
+    const fx=ids.filter(id=>pinOf[id]!==undefined&&groups[pinOf[id]].fixed),rest=ids.filter(id=>!fx.includes(id));
+    const byPin=new Map();fx.forEach(id=>{const k=pinOf[id];if(!byPin.has(k))byPin.set(k,[]);byPin.get(k).push(id)});
+    byPin.forEach((v,k)=>units.push({ids:v,pin:k}));
+    if(rest.length){const pins=rest.map(id=>pinOf[id]).filter(v=>v!==undefined);units.push({ids:rest,pin:pins.length?pins[0]:null})}
+  });
   const fixedU=units.filter(u=>u.pin!==null),freeU=units.filter(u=>u.pin===null);
   /* swaps single, unpinned students between groups to fix boy/girl balance without breaking other rules; returns the change in placement cost */
   const movable=new Set(freeU.filter(u=>u.ids.length===1).map(u=>u.ids[0]));
@@ -769,7 +775,7 @@ function generate(c,history){
       gs.forEach((m,gi)=>{
         const room=groups[gi].cap-m.length;let cost=0;
         if(u.ids.some(a=>apart[a]&&m.some(b=>apart[a].has(b))))cost+=1000;
-        if(room<u.ids.length)cost+=100*(u.ids.length-room);
+        if(room<u.ids.length)cost+=(groups[gi].fixed?1e6:100)*(u.ids.length-room);
         if(big.size&&groups[gi].cap<3&&u.ids.some(a=>big.has(a)))cost+=1000;
         if(recent.size)u.ids.forEach(a=>m.forEach(b=>{cost+=recent.get(pairKey(a,b))||0}));
         if(oneof.length)u.ids.forEach(a=>{
@@ -1000,7 +1006,8 @@ function renderCustom(){
       <input type="text" class="ctitle" id="ct-${g.id}" data-cid="${g.id}" placeholder="Name (optional)" aria-label="Group name" value="${esc(g.title||'')}">
       <label class="size-lbl">Size <input type="number" class="csize" id="cs-${g.id}" data-cid="${g.id}" min="1" max="60" placeholder="auto" value="${g.size||''}"></label>
       <button class="btn ghost small" data-act="custom-del" data-id="${g.id}">Remove</button></div>
-      ${picker(g.ids,'custom:'+g.id,'Add a student to this group')}</div>`;
+      ${picker(g.ids,'custom:'+g.id,'Add a student to this group')}
+      <p class="note" id="ch-${g.id}"${!g.size&&g.ids.length?'':' hidden'}>Size is blank, so this group gets filled up to the size of the others. To keep just ${g.ids.length===1?'this student':g.ids.length===2?'these 2':'these students'}, type ${g.ids.length} in Size.</p></div>`;
   }).join('')+`<div class="row"><button class="btn" data-act="custom-add">+ Add a set group</button></div>`;
 }
 function liveGroups(c){
@@ -1676,7 +1683,7 @@ document.addEventListener('change',e=>{
   if(t.id==='num'){renderSettings();return}
   if(t.id==='hist-student'){ui.histStudent=t.value;renderHistory();const s=$('#hist-student');if(s)s.focus();return}
   if(t.id==='pick-norep'){if(P.busy){t.checked=store.pickNoRepeat;return}pickSettle();P.rot=0;store.pickNoRepeat=t.checked;save();renderPick();return}
-  if(t.classList.contains('csize')){const g=c.custom.find(g=>g.id===t.dataset.cid);const v=parseInt(t.value,10);g.size=v>0?Math.min(60,v):null;save();renderSettings();return}
+  if(t.classList.contains('csize')){const g=c.custom.find(g=>g.id===t.dataset.cid);const v=parseInt(t.value,10);g.size=v>0?Math.min(60,v):null;const h=document.getElementById('ch-'+g.id);if(h)h.hidden=!!g.size||!g.ids.length;save();renderSettings();return}
 });
 document.addEventListener('input',e=>{
   const t=e.target,c=cls();
