@@ -8,7 +8,7 @@ Glen Drutz ("Mr. Drutz") is a grade 8 teacher. He presents from a laptop trackpa
 - Data is saved in the browser only, under `groupmaker.v1`. No class lists are built in and no student names are stored in the repo.
 
 ## What it has (so you don't rebuild it)
-- Groups by size or number, group names, set groups, roles, marker/calculator holders.
+- Groups by size or number, group names, set groups, roles, marker/calculator holders. A set group with a Size keeps exactly its own students (no top-up, no keep-together partner pulled in); a blank Size fills it to match the other groups, and a note under it says so.
 - Rules: keep apart, keep together, with one of, never a pair. Contradictions are flagged, not fatal.
 - Boy/girl balance (More group options, per class): no group gets exactly one boy or one girl. Students are marked by tapping chips in "Mark boys and girls" mode (stored as `gen: 'b'|'g'` on the student). Other rules win over balance; shortfalls show in teacher view only, never on the projector.
 - Keep apart can also keep one student away from several others (a rule with `who`); they can still be with each other.
